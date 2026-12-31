@@ -10,7 +10,7 @@ import jdatetime
 from app.core.security import ensure_utc
 from app.core.validators import normalize_digits
 
-PARSER_VERSION = "1.0.0"
+PARSER_VERSION = "1.1.0"
 TEHRAN_TZ = ZoneInfo("Asia/Tehran")
 
 # Known bank SMS senders for future Android phase (FR-34)
@@ -89,6 +89,7 @@ _AD_PATTERNS: tuple[re.Pattern[str], ...] = (
 _DEBIT_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"برداشت"),
     re.compile(r"کسر\s*(?:از|شد|وجه)"),
+    re.compile(r"از\s+حساب[^\n]{0,25}(?:کم|برداشت|کسر)"),
     re.compile(r"بدهکار"),
     re.compile(r"انتقال\s+از\s*(?:حساب|کارت|سپرده)"),
     re.compile(r"خرید\s*(?:از|کالا|اینترنتی)|تراکنش\s+خرید"),
@@ -97,6 +98,7 @@ _DEBIT_PATTERNS: tuple[re.Pattern[str], ...] = (
 
 _CREDIT_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"واریز"),
+    re.compile(r"به\s+حساب[^\n]{0,25}نشست"),
     re.compile(r"بستانکار"),
     re.compile(r"افزایش\s+موجودی"),
     re.compile(r"(?:انتقال|مبلغ)\s*[:：]?\s*\+\s*\d"),
@@ -140,6 +142,14 @@ _AMOUNT_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
         "amount_before_variz",
         re.compile(
             r"(?<!\d)(\d[\d,٬،\.]*)\s*(ریال|تومان|تومن)\s+[^\n]{0,40}واریز",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "amount_be_hesab_neshast",
+        re.compile(
+            r"(?<!\d)(\d[\d,٬،\.]*)\s*(ریال|تومان|تومن)\s+[^\n]{0,40}"
+            r"(?:به\s+حساب[^\n]{0,25}(?:نشست|واریز|اضافه)|نشست)",
             re.IGNORECASE,
         ),
     ),

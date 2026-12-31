@@ -97,11 +97,26 @@ def _is_within_payment_window(
     return created_utc <= dep_utc <= expires_utc
 
 
-def _resolve_candidate_cards(seller_cards: list[Card], last4: str | None) -> list[Card]:
+def _bank_family(bank: str | None) -> str | None:
+    if not bank:
+        return None
+    cleaned = bank.strip()
+    if cleaned in ("بلوبانک (سامان)", "بلوبانک", "بلو", "سامان"):
+        return "سامان"
+    return cleaned
+
+
+def _resolve_candidate_cards(
+    seller_cards: list[Card],
+    last4: str | None,
+    bank: str | None = None,
+) -> list[Card]:
     """Identify eligible cards for matching per FR-14.
 
     - If SMS contains last4, match against card.last4 OR card.account_last4.
-    - If SMS lacks last4, auto-match is allowed ONLY when the seller has exactly 1 card.
+    - If SMS lacks last4 (e.g., real BluBank SMS):
+      * Allow auto-match when seller has exactly 1 card, OR
+      * When SMS identifies a bank and seller has exactly 1 card of that bank family.
     """
     if last4:
         return [
@@ -111,6 +126,11 @@ def _resolve_candidate_cards(seller_cards: list[Card], last4: str | None) -> lis
         ]
     if len(seller_cards) == 1:
         return seller_cards
+    sms_family = _bank_family(bank)
+    if sms_family:
+        bank_matches = [card for card in seller_cards if _bank_family(card.bank) == sms_family]
+        if len(bank_matches) == 1:
+            return bank_matches
     return []
 
 
@@ -340,7 +360,7 @@ def ingest_sms_and_match(
         return SmsIngestResult(deposit=deposit, duplicate=False, parsed=parsed, candidate_count=0)
 
     seller_cards = list(db.scalars(select(Card).where(Card.seller_id == seller.id)).all())
-    candidate_cards = _resolve_candidate_cards(seller_cards, parsed.last4)
+    candidate_cards = _resolve_candidate_cards(seller_cards, parsed.last4, bank=parsed.bank)
     if not candidate_cards:
         db.commit()
         db.refresh(deposit)

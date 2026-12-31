@@ -203,3 +203,38 @@ def test_ignore_non_deposit_sms(ignored_sms: str, expected_reason: str):
     parsed = parse_bank_sms(ignored_sms, received_at=DEFAULT_RECEIVED)
     assert parsed.is_deposit is False
     assert parsed.ignore_reason == expected_reason
+
+
+def test_parse_real_blubank_deposit_and_debit_sms():
+    """Real physical BluBank (Saman) SMS captured on 1405.10.10 (T017)."""
+    real_deposit = (
+        "بلو\n"
+        "واریز پول\n"
+        "کاربر عزیز، 103,760ریال به حساب شما نشست.\n"
+        "موجودی: 5,000,000 ریال\n"
+        "۱۶:۰۵\n"
+        "۱۴۰۵.۱۰.۱۰"
+    )
+    parsed = parse_bank_sms(real_deposit, received_at=DEFAULT_RECEIVED)
+    assert parsed.is_deposit is True
+    assert parsed.bank == "بلوبانک (سامان)"
+    assert parsed.amount_toman == 10_376
+    assert parsed.raw_amount == 103_760
+    assert parsed.currency_unit == "rial"
+    assert parsed.has_exact_toman is True
+    assert parsed.balance == 500_000
+    assert parsed.last4 is None
+    assert parsed.time_precision == TimePrecision.MINUTE
+    assert parsed.sms_time == datetime(2026, 12, 31, 12, 35, 0, tzinfo=UTC)
+
+    real_debit = (
+        "بلو\n"
+        "برداشت پول\n"
+        "کاربر عزیز، 103,760ریال از حساب شما کم شد.\n"
+        "موجودی: 4,896,240 ریال\n"
+        "۱۶:۰۶\n"
+        "۱۴۰۵.۱۰.۱۰"
+    )
+    parsed_debit = parse_bank_sms(real_debit, received_at=DEFAULT_RECEIVED)
+    assert parsed_debit.is_deposit is False
+    assert parsed_debit.ignore_reason == "withdrawal"

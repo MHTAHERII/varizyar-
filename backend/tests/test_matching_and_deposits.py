@@ -417,3 +417,87 @@ def test_ignored_sms_and_revoked_device_token(client: TestClient):
         json={"raw_text": "بانک ملی\nواریز: 5,001,370 ریال\nبه کارت: ****4455"},
     )
     assert revoked_resp.status_code == 401
+
+
+def test_real_blubank_sms_without_last4_matches_unique_saman_card_only(
+    client: TestClient, db_session: Session
+):
+    """Real BluBank SMS omits last4; auto-match when seller has 1 Melli + 1 Saman/Blu card,
+    but stay unmatched when seller has 2 Saman/Blu cards."""
+    env = _bootstrap_seller_environment(client, "09126666671", add_second_card=False)
+    # Add a BluBank (62198618...) card alongside the Melli card
+    blu_card = client.post(
+        "/api/v1/cards",
+        headers=env["headers"],
+        json={"card_number": "6219861800000001", "holder_name": "فروشنده بلو"},
+    )
+    assert blu_card.status_code == 201, blu_card.text
+    blu_card_data = blu_card.json()
+    assert blu_card_data["bank"] == "بلوبانک (سامان)"
+
+    blu_store = client.post(
+        "/api/v1/stores",
+        headers=env["headers"],
+        json={"name": "فروشگاه بلو", "card_id": blu_card_data["id"], "expiry_minutes": 30},
+    ).json()
+
+    t_created = datetime(2026, 12, 31, 12, 33, 12, tzinfo=UTC)  # 16:03:12 Tehran
+    store_obj = db_session.get(
+        __import__("app.models", fromlist=["Store"]).Store, blu_store["id"]
+    )
+    payment = create_or_get_payment(
+        db_session, store=store_obj, base_amount=10_000, order_ref="REAL-BLU-01", now=t_created
+    ).payment
+
+    real_blu_sms = (
+        "بلو\n"
+        "واریز پول\n"
+        f"کاربر عزیز، {payment.unique_amount * 10:,}ریال به حساب شما نشست.\n"
+        "موجودی: 5,000,000 ریال\n"
+        "۱۶:۰۵\n"
+        "۱۴۰۵.۱۰.۱۰"
+    )
+    resp = client.post(
+        "/api/v1/sms/ingest",
+        headers={"X-Device-Token": env["device_token"]},
+        json={
+            "raw_text": real_blu_sms,
+            "received_at": datetime(2026, 12, 31, 12, 35, 30, tzinfo=UTC).isoformat(),
+        },
+    )
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["matched_payment_id"] == payment.id
+    assert body["deposit"]["status"] == "matched"
+    assert body["deposit"]["card_id"] == blu_card_data["id"]
+
+    # Adding a SECOND Saman/Blu card makes missing-last4 ambiguous -> MUST go to manual review
+    second_saman = client.post(
+        "/api/v1/cards",
+        headers=env["headers"],
+        json={"card_number": "6219861900000000", "holder_name": "کارت دوم سامان"},
+    )
+    assert second_saman.status_code == 201, second_saman.text
+
+    payment2 = create_or_get_payment(
+        db_session, store=store_obj, base_amount=10_000, order_ref="REAL-BLU-02", now=t_created
+    ).payment
+    real_blu_sms_2 = (
+        "بلو\n"
+        "واریز پول\n"
+        f"کاربر عزیز، {payment2.unique_amount * 10:,}ریال به حساب شما نشست.\n"
+        "موجودی: 5,100,000 ریال\n"
+        "۱۶:۰۶\n"
+        "۱۴۰۵.۱۰.۱۰"
+    )
+    resp2 = client.post(
+        "/api/v1/sms/ingest",
+        headers={"X-Device-Token": env["device_token"]},
+        json={
+            "raw_text": real_blu_sms_2,
+            "received_at": datetime(2026, 12, 31, 12, 36, 30, tzinfo=UTC).isoformat(),
+        },
+    )
+    assert resp2.status_code == 200, resp2.text
+    assert resp2.json()["matched_payment_id"] is None
+    assert resp2.json()["deposit"]["status"] == "unmatched"
