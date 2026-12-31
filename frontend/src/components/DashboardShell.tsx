@@ -8,7 +8,6 @@ import {
   LogOut,
   Menu,
   Settings,
-  ShieldCheck,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -16,6 +15,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
 
 import { useAuth } from "./AuthProvider";
+import { BrandLogo } from "./BrandLogo";
 import { formatNumberFa } from "@/lib/format";
 
 interface DashboardShellProps {
@@ -101,9 +101,7 @@ export function DashboardShell({ children, unmatchedCount = 0 }: DashboardShellP
       {/* Brand header */}
       <div className="flex items-center justify-between border-b border-slate-100 px-5 py-5">
         <Link href="/dashboard" className="flex items-center gap-3" onClick={closeMenu}>
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-700 text-white shadow-sm">
-            <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-          </div>
+          <BrandLogo className="h-10 w-10 shrink-0" />
           <div>
             <div className="text-base font-extrabold tracking-tight text-slate-900">واریزیار</div>
             <div className="text-xs text-slate-500">تأیید خودکار کارت‌به‌کارت</div>
@@ -209,7 +207,7 @@ export function DashboardShell({ children, unmatchedCount = 0 }: DashboardShellP
           <Menu className="h-5 w-5" aria-hidden="true" />
         </button>
         <div className="flex items-center gap-2 font-bold text-slate-900">
-          <ShieldCheck className="h-5 w-5 text-brand-700" aria-hidden="true" />
+          <BrandLogo className="h-7 w-7 shrink-0" />
           <span>واریزیار</span>
         </div>
         <div className="w-9" />

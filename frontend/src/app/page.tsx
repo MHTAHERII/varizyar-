@@ -7,6 +7,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { BrandLogo } from "@/components/BrandLogo";
 import { Faq } from "@/components/landing/Faq";
 import { HeroDemo } from "@/components/landing/HeroDemo";
 import { Integrations } from "@/components/landing/Integrations";
@@ -196,7 +197,7 @@ export default function LandingPage() {
       <footer className="border-t border-slate-200 bg-slate-50">
         <div className="landing-wrap flex flex-wrap items-center justify-between gap-x-8 gap-y-2 py-6">
           <div>
-            <Link href="/" className="inline-flex min-h-11 items-center gap-2 font-extrabold"><ShieldCheck className="size-5 text-brand-700" aria-hidden="true" /> واریزیار</Link>
+            <Link href="/" className="inline-flex min-h-11 items-center gap-2 font-extrabold"><BrandLogo className="size-7 shrink-0" /> واریزیار</Link>
             <p className="text-xs leading-6 text-slate-600"><Ltr>BuildUp Challenge</Ltr> · دانشگاه صنعتی نوشیروانی بابل</p>
           </div>
           <nav aria-label="پیوندهای فوتر" className="flex flex-wrap gap-x-5 text-sm font-bold text-slate-700">

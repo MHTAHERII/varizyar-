@@ -1,10 +1,11 @@
 "use client";
 
-import { ArrowUpLeft, Menu, ShieldCheck, X } from "lucide-react";
+import { ArrowUpLeft, Menu, X } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
 import { useAuth } from "@/components/AuthProvider";
+import { BrandLogo } from "@/components/BrandLogo";
 
 const links = [
   ["how-it-works", "چطور کار می‌کند؟"],
@@ -37,9 +38,7 @@ export function LandingNav() {
     >
       <div className="landing-wrap flex min-h-[72px] items-center justify-between gap-4">
         <Link href="/" className="flex min-h-11 items-center gap-2.5 text-xl font-extrabold" onClick={() => setOpen(false)}>
-          <span className="grid size-10 place-items-center rounded-xl bg-brand-700 text-white">
-            <ShieldCheck className="size-6" aria-hidden="true" />
-          </span>
+          <BrandLogo className="size-10 shrink-0" />
           واریزیار
         </Link>
         <nav aria-label="بخش‌های صفحه معرفی" className="hidden items-center gap-5 lg:flex xl:gap-7">

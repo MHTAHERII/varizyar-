@@ -1,11 +1,12 @@
 "use client";
 
-import { AlertCircle, FlaskConical, ShieldCheck } from "lucide-react";
+import { AlertCircle, FlaskConical } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { useAuth } from "@/components/AuthProvider";
+import { BrandLogo } from "@/components/BrandLogo";
 import { ApiError } from "@/lib/api";
 
 export default function LoginPage() {
@@ -46,9 +47,7 @@ export default function LoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12">
       <div className="w-full max-w-md">
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-700 text-white shadow-sm">
-            <ShieldCheck className="h-7 w-7" aria-hidden="true" />
-          </div>
+          <BrandLogo className="mx-auto mb-4 h-16 w-16" />
           <h1 className="text-2xl font-extrabold text-slate-900">ورود به پنل واریزیار</h1>
           <p className="mt-2 text-sm text-slate-600">
             تأیید خودکار پرداخت‌های کارت‌به‌کارت برای فروشگاه شما
