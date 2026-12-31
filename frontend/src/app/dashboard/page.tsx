@@ -2,7 +2,11 @@
 
 import {
   AlertCircle,
-  AlertTriangle,
+  ArrowLeft,
+  Coins,
+  Inbox,
+  MessageSquare,
+  ReceiptText,
   Banknote,
   CheckCircle2,
   Clock,
@@ -15,6 +19,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useAuth } from "@/components/AuthProvider";
+import { CardArt } from "@/components/CardArt";
 import { DashboardShell } from "@/components/DashboardShell";
 import { Modal } from "@/components/Modal";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -197,64 +202,39 @@ export default function DashboardPage() {
 
       {/* KPI Cards (FR-25) */}
       <section aria-label="آمار کلیدی امروز" className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="card-surface p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-slate-500">تأییدهای امروز</span>
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
-              <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
-            </span>
-          </div>
-          <div className="tabular-fa mt-3 text-2xl font-extrabold text-slate-900">
-            {stats ? `${formatNumberFa(stats.confirmed_count_today)} سفارش` : "—"}
-          </div>
-          <p className="mt-1 text-xs text-slate-500">از ساعت ۰۰:۰۰ به وقت تهران</p>
+        <div className="feature-card metric-card feature-retry">
+          <CardArt icon={ReceiptText} badge={CheckCircle2} />
+          <span>تأییدهای امروز</span>
+          <strong>{stats ? `${formatNumberFa(stats.confirmed_count_today)} سفارش` : "—"}</strong>
+          <p>از ساعت ۰۰:۰۰ به وقت تهران</p>
         </div>
 
-        <div className="card-surface p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-slate-500">مجموع تأییدهای امروز</span>
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
-              <Banknote className="h-5 w-5" aria-hidden="true" />
-            </span>
-          </div>
-          <div className="tabular-fa mt-3 text-2xl font-extrabold text-slate-900">
-            {stats ? formatToman(stats.confirmed_amount_today) : "—"}
-          </div>
-          <p className="mt-1 text-xs text-slate-500">جمع مبالغ یکتای تأییدشده</p>
+        <div className="feature-card metric-card feature-unique">
+          <CardArt icon={Banknote} badge={Coins} />
+          <span>مجموع تأییدهای امروز</span>
+          <strong>{stats ? formatToman(stats.confirmed_amount_today) : "—"}</strong>
+          <p>جمع مبالغ یکتای تأییدشده</p>
         </div>
 
-        <div className="card-surface p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-slate-500">پرداخت‌های در انتظار</span>
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
-              <Clock className="h-5 w-5" aria-hidden="true" />
-            </span>
-          </div>
-          <div className="tabular-fa mt-3 text-2xl font-extrabold text-slate-900">
-            {stats ? `${formatNumberFa(stats.pending_count)} مورد` : "—"}
-          </div>
-          <p className="mt-1 text-xs text-slate-500">منتظر رسیدن پیامک واریز</p>
+        <div className="feature-card metric-card feature-sms">
+          <CardArt icon={MessageSquare} badge={Clock} />
+          <span>پرداخت‌های در انتظار</span>
+          <strong>{stats ? `${formatNumberFa(stats.pending_count)} مورد` : "—"}</strong>
+          <p>منتظر رسیدن پیامک واریز</p>
         </div>
 
-        <Link
-          href="/deposits"
-          className="card-surface block p-5 transition-colors hover:border-orange-300"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-slate-500">صف بررسی دستی</span>
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-50 text-orange-700">
-              <AlertTriangle className="h-5 w-5" aria-hidden="true" />
-            </span>
-          </div>
-          <div className="tabular-fa mt-3 text-2xl font-extrabold text-slate-900">
-            {stats ? `${formatNumberFa(stats.unmatched_deposits_count)} واریز` : "—"}
-          </div>
-          <p className="mt-1 text-xs font-medium text-orange-700">مشاهده و تخصیص دستی ←</p>
+        <Link href="/deposits" className="feature-card metric-card feature-review hover:border-amber-500">
+          <CardArt icon={Inbox} badge={Search} />
+          <span>صف بررسی دستی</span>
+          <strong>{stats ? `${formatNumberFa(stats.unmatched_deposits_count)} واریز` : "—"}</strong>
+          <p className="flex items-center gap-1 font-bold">
+            مشاهده و تخصیص دستی <ArrowLeft size={15} aria-hidden="true" />
+          </p>
         </Link>
       </section>
 
       {/* Filter bar + Payments Table (FR-22) */}
-      <section className="card-surface overflow-hidden">
+      <section className="dashboard-panel feature-retry overflow-hidden">
         <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="فیلتر وضعیت">
             {filterTabs.map((tab) => {
@@ -269,7 +249,7 @@ export default function DashboardPage() {
                   className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
                     active
                       ? "bg-slate-900 text-white"
-                      : "bg-slate-100 text-slate-600 hover:bg-slate-200/70 hover:text-slate-900"
+                      : "bg-white text-slate-600 hover:bg-brand-50 hover:text-slate-900"
                   }`}
                 >
                   {tab.label}

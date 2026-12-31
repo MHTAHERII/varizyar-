@@ -7,7 +7,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { CardArt } from "@/components/landing/CardArt";
+import { CardArt } from "@/components/CardArt";
 import { Faq } from "@/components/landing/Faq";
 import { HeroDemo } from "@/components/landing/HeroDemo";
 import { Integrations } from "@/components/landing/Integrations";

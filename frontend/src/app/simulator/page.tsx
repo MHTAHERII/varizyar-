@@ -9,13 +9,15 @@ import {
   Send,
   ShieldAlert,
   Smartphone,
-  Sparkles,
+  Play,
+  MessageSquare,
 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { useAuth } from "@/components/AuthProvider";
 import { BankSmsText } from "@/components/BankSmsText";
+import { CardArt } from "@/components/CardArt";
 import { DashboardShell } from "@/components/DashboardShell";
 import { StatusBadge } from "@/components/StatusBadge";
 import { api, ApiError } from "@/lib/api";
@@ -216,9 +218,9 @@ export default function SimulatorPage() {
 
       {/* Quick-fill strip from live open payments for 1-click competition demos */}
       {openPayments.length > 0 && (
-        <section className="mb-6 rounded-2xl border border-brand-200 bg-brand-50/50 p-4">
+        <section className="dashboard-panel feature-demo mb-6 p-4">
           <div className="mb-3 flex items-center gap-2 text-sm font-bold text-brand-900">
-            <Sparkles className="h-4 w-4 text-brand-700" aria-hidden="true" />
+            <CardArt icon={FlaskConical} badge={Play} />
             <span>پر کردن سریع از پرداخت‌های باز (برای دمو)</span>
           </div>
           <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
@@ -260,7 +262,7 @@ export default function SimulatorPage() {
 
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Controls panel */}
-        <section className="card-surface p-6 lg:col-span-7">
+        <section className="dashboard-panel feature-retry p-4 sm:p-6 lg:col-span-7">
           <div className="space-y-5">
             {/* Bank selector */}
             <div>
@@ -401,7 +403,7 @@ export default function SimulatorPage() {
 
         {/* Phone SMS Preview + Live Result Trace */}
         <section className="space-y-5 lg:col-span-5">
-          <div className="card-surface overflow-hidden">
+          <div className="dashboard-panel feature-sms overflow-hidden">
             <div className="flex items-center justify-between border-b border-slate-100 bg-slate-900 px-4 py-3 text-white">
               <div className="flex items-center gap-2 text-xs font-semibold">
                 <Smartphone className="h-4 w-4 text-emerald-400" aria-hidden="true" />
@@ -447,10 +449,10 @@ export default function SimulatorPage() {
 
           {/* Live Pipeline Trace Card */}
           {lastResult && (
-            <div className="card-surface p-5">
+            <div className="dashboard-panel feature-sms p-5">
               <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
                 <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                  <FlaskConical className="h-4 w-4 text-brand-700" aria-hidden="true" />
+                  <CardArt icon={MessageSquare} badge={Send} />
                   <span>نتیجه پردازش زنده</span>
                 </div>
                 <span className="tabular-fa rounded-lg bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">

@@ -7,6 +7,8 @@ import {
   Eye,
   EyeOff,
   KeyRound,
+  LockKeyhole,
+  MessageSquare,
   Pencil,
   Plus,
   RefreshCw,
@@ -19,6 +21,7 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from
 
 import { CopyButton } from "@/components/CopyButton";
 import { useAuth } from "@/components/AuthProvider";
+import { CardArt } from "@/components/CardArt";
 import { DashboardShell } from "@/components/DashboardShell";
 import { Modal } from "@/components/Modal";
 import { api, ApiError } from "@/lib/api";
@@ -328,11 +331,9 @@ export default function SettingsPage() {
       ) : (
         <div className="space-y-8">
           {/* SECTION 1: CARDS */}
-          <section className="card-surface p-6">
+          <section className="dashboard-panel feature-retry p-4 sm:p-6">
             <div className="mb-5 flex items-center gap-2.5 border-b border-slate-100 pb-4">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
-                <CreditCard className="h-5 w-5" aria-hidden="true" />
-              </span>
+              <CardArt icon={CreditCard} badge={LockKeyhole} />
               <div>
                 <h2 className="text-lg font-bold text-slate-900">کارت‌های مقصد</h2>
                 <p className="text-xs text-slate-500">
@@ -347,7 +348,7 @@ export default function SettingsPage() {
                 return (
                   <div
                     key={card.id}
-                    className="rounded-xl border border-slate-200 bg-slate-50/70 p-4"
+                    className="destination-card rounded-2xl border border-brand-200 p-4"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
@@ -463,11 +464,9 @@ export default function SettingsPage() {
           </section>
 
           {/* SECTION 2: STORES */}
-          <section className="card-surface p-6">
+          <section className="dashboard-panel feature-demo p-4 sm:p-6">
             <div className="mb-5 flex items-center gap-2.5 border-b border-slate-100 pb-4">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
-                <StoreIcon className="h-5 w-5" aria-hidden="true" />
-              </span>
+              <CardArt icon={StoreIcon} badge={KeyRound} />
               <div>
                 <h2 className="text-lg font-bold text-slate-900">فروشگاه‌ها، API Key و وبهوک</h2>
                 <p className="text-xs text-slate-500">
@@ -650,11 +649,9 @@ export default function SettingsPage() {
           </section>
 
           {/* SECTION 3: DEVICE TOKENS */}
-          <section className="card-surface p-6">
+          <section className="dashboard-panel feature-sms p-4 sm:p-6">
             <div className="mb-5 flex items-center gap-2.5 border-b border-slate-100 pb-4">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
-                <Smartphone className="h-5 w-5" aria-hidden="true" />
-              </span>
+              <CardArt icon={Smartphone} badge={MessageSquare} />
               <div>
                 <h2 className="text-lg font-bold text-slate-900">توکن دستگاه دریافت پیامک</h2>
                 <p className="text-xs text-slate-500">

@@ -445,3 +445,79 @@
 .closing-card .feature-art {
   @apply row-start-1 sm:col-start-2 sm:row-span-2;
 }
+
+/* Compact illustrations leave room for live amounts and seller controls. */
+.metric-card {
+  @apply relative content-center gap-1 rounded-2xl p-4;
+  min-height: 152px;
+}
+
+.metric-card > span {
+  @apply text-sm font-bold;
+  padding-inline-end: 62px;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+}
+
+.metric-card > strong {
+  @apply text-2xl font-extrabold tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.metric-card > p {
+  @apply text-xs leading-5;
+}
+
+.metric-card.feature-review p { @apply text-amber-900; }
+
+.metric-card .feature-art,
+.dashboard-panel .feature-art {
+  width: 68px;
+  height: 58px;
+  flex: none;
+  margin: 0;
+}
+
+.metric-card .feature-art {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+}
+
+.metric-card .feature-emblem,
+.dashboard-panel .feature-emblem {
+  scale: .58;
+  position: absolute;
+}
+
+.metric-card .feature-art > svg,
+.dashboard-panel .feature-art > svg {
+  width: 9px;
+  left: 0;
+  top: 4px;
+}
+
+.metric-card .feature-art > svg:last-child,
+.dashboard-panel .feature-art > svg:last-child {
+  inset: auto 0 2px auto;
+}
+
+.dashboard-panel {
+  @apply min-w-0 rounded-3xl border shadow-card;
+  border-color: color-mix(in srgb, var(--ink) 16%, white);
+  background: linear-gradient(var(--tint), white 145px);
+}
+
+.dashboard-panel .feature-art {
+  color: var(--ink);
+}
+
+.dashboard-panel.text-center > .feature-art { margin-inline: auto; }
+.dashboard-panel .text-slate-500 { @apply text-slate-600; }
+
+.destination-card {
+  background:
+    repeating-radial-gradient(ellipse at 0 100%, transparent 0 7px, #04785712 8px, transparent 9px),
+    linear-gradient(110deg, #b4f4dc, #f7fffc 80%);
+}

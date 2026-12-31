@@ -3,7 +3,7 @@
 import { Check, Clock3, Code2, CreditCard, ShoppingBag } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import { CardArt } from "./CardArt";
+import { CardArt } from "@/components/CardArt";
 import { CopyButton } from "@/components/CopyButton";
 import { formatNumberFa } from "@/lib/format";
 
