@@ -1,5 +1,5 @@
 import {
-  ArrowDown, ArrowLeft, ArrowUpLeft, Banknote, Check, CircleAlert, Clock3, Code2,
+  ArrowDown, ArrowLeft, ArrowUp, ArrowUpLeft, Banknote, Check, CircleAlert, Clock3, Code2,
   FlaskConical, GitFork, Hash, Inbox, Landmark, LockKeyhole, MessageSquare, ReceiptText,
   Fingerprint, Coins, Search, RefreshCw, Play, KeyRound, Server, EyeOff, MessagesSquare, ShieldCheck, ShoppingBag, Webhook,
 } from "lucide-react";
@@ -73,7 +73,7 @@ const security = [
 
 export default function LandingPage() {
   return (
-    <div className="landing bg-white">
+    <div id="top" className="landing bg-white">
       <a href="#landing-content" className="sr-only focus:not-sr-only focus:fixed focus:z-50 focus:rounded-lg focus:bg-white focus:p-3">رفتن به محتوای اصلی</a>
       <LandingNav />
       <main id="landing-content">
@@ -209,17 +209,45 @@ export default function LandingPage() {
           </div>
         </section>
       </main>
-      <footer className="border-t border-slate-200 bg-slate-50">
-        <div className="landing-wrap flex flex-wrap items-center justify-between gap-x-8 gap-y-2 py-6">
-          <div>
-            <Link href="/" className="inline-flex min-h-11 items-center gap-2 font-extrabold"><BrandLogo size={32} /> واریزیار</Link>
-            <p className="text-xs leading-6 text-slate-600"><Ltr>BuildUp Challenge</Ltr> · دانشگاه صنعتی نوشیروانی بابل</p>
+      <footer className="landing-footer landing-security text-white">
+        <div className="landing-wrap">
+          <div className="grid grid-cols-2 gap-6 py-9 md:grid-cols-[2fr_1fr_1fr] md:py-12">
+            <div className="col-span-full md:col-span-1">
+              <a href="#top" className="inline-flex items-center gap-3 rounded-xl text-2xl font-extrabold">
+                <BrandLogo size={52} /> واریزیار
+              </a>
+              <p className="mt-3 max-w-xs text-sm leading-7 text-emerald-50">
+                تأیید خودکار پرداخت‌های کارت‌به‌کارت برای فروشگاه‌های آنلاین و ووکامرس
+              </p>
+            </div>
+            <nav aria-label="معرفی محصول">
+              <h2>واریزیار</h2>
+              <a href="#how-it-works">چطور کار می‌کند؟</a>
+              <a href="#features">امکانات</a>
+              <a href="#security">امنیت</a>
+              <a href="#faq">سوالات متداول</a>
+            </nav>
+            <nav aria-label="پیوندهای فوتر">
+              <h2>فروشندگان</h2>
+              <Link href="/login">ورود فروشنده</Link>
+              <Link href="/register">ثبت‌نام فروشنده</Link>
+              <a href="#integrations">اتصال فروشگاه</a>
+              <a href={apiDocs}>مستندات <Ltr>API</Ltr></a>
+            </nav>
           </div>
-          <nav aria-label="پیوندهای فوتر" className="flex flex-wrap gap-x-5 text-sm font-bold text-slate-700">
-            <Link href="/register" className="inline-flex min-h-11 items-center hover:text-brand-800">ثبت‌نام فروشنده</Link>
-            <Link href="/login" className="inline-flex min-h-11 items-center hover:text-brand-800">ورود فروشنده</Link>
-            <a href="https://github.com/MHTAHERII/varizyar-" className="inline-flex min-h-11 items-center gap-1.5 hover:text-brand-800"><GitFork className="size-4" aria-hidden="true" /> گیت‌هاب</a>
-          </nav>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/20 py-5">
+            <p className="text-sm leading-7 text-emerald-50">
+              <Ltr>BuildUp Challenge</Ltr> · دانشگاه صنعتی نوشیروانی بابل
+            </p>
+            <div className="flex gap-2">
+              <a className="footer-action" href="https://github.com/MHTAHERII/varizyar-">
+                <GitFork className="size-4" aria-hidden="true" /> گیت‌هاب
+              </a>
+              <a className="footer-action" href="#top">
+                بازگشت به بالا <ArrowUp className="size-4" aria-hidden="true" />
+              </a>
+            </div>
+          </div>
         </div>
       </footer>
     </div>

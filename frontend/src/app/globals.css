@@ -558,3 +558,42 @@
     max-height: 61vw;
   }
 }
+
+.landing-header {
+  @apply mx-auto max-w-[1200px] px-3 py-2 sm:px-7 lg:px-8;
+  margin-bottom: -84px;
+}
+
+.landing-bar,
+.landing-dropdown {
+  @apply rounded-[22px] border border-white bg-white/95 backdrop-blur-xl;
+  box-shadow: 0 0 0 1px #04785714, 0 9px 28px #064e3b18;
+}
+
+.landing-bar {
+  @apply min-h-[68px] px-2.5 sm:px-4;
+}
+
+.landing-header + main .landing-hero {
+  padding-top: 84px;
+}
+
+.landing-dropdown {
+  @apply absolute inset-x-3 top-full max-h-[calc(100dvh-100px)] overflow-y-auto sm:inset-x-7;
+}
+
+.landing-footer nav {
+  @apply flex flex-col items-start;
+}
+
+.landing-footer h2 {
+  @apply mb-2 font-extrabold text-emerald-200;
+}
+
+.landing-footer nav a {
+  @apply inline-flex min-h-11 items-center gap-1 rounded text-sm text-emerald-50 underline-offset-4 hover:underline;
+}
+
+.footer-action {
+  @apply inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-3 text-sm font-bold hover:bg-white/20;
+}
