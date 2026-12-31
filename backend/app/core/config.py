@@ -39,6 +39,10 @@ class Settings(BaseSettings):
     webhook_timeout_seconds: float = 4.0
     webhook_retry_poll_seconds: int = 15
     enable_webhook_retry_worker: bool = True
+    enforce_bank_sender_whitelist: bool = False
+    enable_rate_limit: bool = True
+    auth_rate_limit_per_minute: int = 30
+    sms_rate_limit_per_minute: int = 120
 
     @property
     def cors_origin_list(self) -> list[str]:

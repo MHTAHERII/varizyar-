@@ -7,10 +7,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 RUN pip install --no-cache-dir --upgrade pip
 
-COPY pyproject.toml ./
-RUN pip install --no-cache-dir .
+COPY pyproject.toml alembic.ini ./
+COPY alembic ./alembic
+COPY app ./app
 
-COPY . .
+RUN pip install --no-cache-dir .
 
 EXPOSE 8000
 

@@ -248,6 +248,11 @@ export const api = {
       method: "POST",
     });
   },
+  regenerateDeviceToken(tokenId: string) {
+    return request<DeviceTokenCreated>(`/api/v1/device-tokens/${tokenId}/regenerate`, {
+      method: "POST",
+    });
+  },
 
   // Bank Simulator (Demo Only)
   listSimulatedBanks() {

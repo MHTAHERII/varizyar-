@@ -191,6 +191,39 @@ $res_fresh = VarizYar_Webhook_Processor::process( $body2, $sig2, $secret, $loade
 assert_same( 200, $res_fresh['http_code'], 'Fresh webhook timestamp accepted with 200' );
 assert_same( 'processing', $order2->status, 'Order transitions to processing on fresh timestamp' );
 
+// 3g. Renewed order + late SMS for earlier expired payment (FR-15 + FR-32)
+$order3 = new Mock_WC_Order(
+	1044,
+	array(
+		'_varizyar_payment_id'     => 'pay-uuid-1044-v2',
+		'_varizyar_unique_amount'  => 300222,
+		'_varizyar_known_payments' => json_encode(
+			array(
+				'pay-uuid-1044-v1' => 300111,
+				'pay-uuid-1044-v2' => 300222,
+			)
+		),
+	)
+);
+$loader3 = static fn( string $order_ref, string $pid ) => ( '1044' === $order_ref ) ? $order3 : null;
+
+// Wrong amount for v1 still rejected with 409
+$body3_bad = '{"amount":300222,"base_amount":300000,"confirmed_at":"2026-12-31T10:30:00+00:00","event":"payment.confirmed","order_ref":"1044","payment_id":"pay-uuid-1044-v1"}';
+$res3_bad  = VarizYar_Webhook_Processor::process( $body3_bad, hash_hmac( 'sha256', $body3_bad, $secret ), $secret, $loader3 );
+assert_same( 409, $res3_bad['http_code'], 'Renewed order rejects v1 payment_id with v2 amount (409)' );
+
+// Unknown payment_id rejected with 409
+$body3_unk = '{"amount":300111,"base_amount":300000,"confirmed_at":"2026-12-31T10:30:00+00:00","event":"payment.confirmed","order_ref":"1044","payment_id":"pay-uuid-1044-evil"}';
+$res3_unk  = VarizYar_Webhook_Processor::process( $body3_unk, hash_hmac( 'sha256', $body3_unk, $secret ), $secret, $loader3 );
+assert_same( 409, $res3_unk['http_code'], 'Renewed order rejects unknown payment_id (409)' );
+
+// Late SMS confirming original v1 payment accepted with 200 -> Processing
+$body3_ok = '{"amount":300111,"base_amount":300000,"confirmed_at":"2026-12-31T10:30:00+00:00","event":"payment.confirmed","order_ref":"1044","payment_id":"pay-uuid-1044-v1"}';
+$res3_ok  = VarizYar_Webhook_Processor::process( $body3_ok, hash_hmac( 'sha256', $body3_ok, $secret ), $secret, $loader3 );
+assert_same( 200, $res3_ok['http_code'], 'Renewed order accepts late-SMS webhook for prior v1 payment (200)' );
+assert_same( 'processing', $order3->status, 'Renewed order transitions to processing on late v1 confirmation' );
+assert_same( 'pay-uuid-1044-v1', $order3->transaction_id, 'Order transaction_id records confirmed v1 payment_id' );
+
 // ---------------------------------------------------------------------------
 // 4. FR-28 & woocommerce-plugin-dev Static Security & HPOS Checks
 // ---------------------------------------------------------------------------

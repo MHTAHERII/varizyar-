@@ -112,21 +112,47 @@ final class VarizYar_Webhook_Processor {
 			);
 		}
 
-		// 5. Verify payment_id & unique_amount match the order metadata to prevent spoofing.
+		// 5. Verify payment_id & unique_amount match the order metadata (including prior renewed payments for FR-15).
 		$stored_payment_id = (string) $order->get_meta( '_varizyar_payment_id', true );
 		$stored_unique     = (int) $order->get_meta( '_varizyar_unique_amount', true );
-
-		if ( '' !== $stored_payment_id && ! hash_equals( $stored_payment_id, $payment_id ) ) {
-			return array(
-				'http_code' => 409,
-				'body'      => array(
-					'status'  => 'error',
-					'message' => 'شناسه پرداخت با سفارش مطابقت ندارد.',
-				),
-			);
+		$known_raw         = (string) $order->get_meta( '_varizyar_known_payments', true );
+		$known_map         = '' !== $known_raw ? json_decode( $known_raw, true ) : array();
+		if ( ! is_array( $known_map ) ) {
+			$known_map = array();
+		}
+		if ( '' !== $stored_payment_id && ! isset( $known_map[ $stored_payment_id ] ) ) {
+			$known_map[ $stored_payment_id ] = $stored_unique;
 		}
 
-		if ( $stored_unique > 0 && $stored_unique !== $amount ) {
+		if ( ! empty( $known_map ) ) {
+			$matched_expected_amount = null;
+			foreach ( $known_map as $known_pid => $known_amt ) {
+				if ( is_string( $known_pid ) && hash_equals( $known_pid, $payment_id ) ) {
+					$matched_expected_amount = (int) $known_amt;
+					break;
+				}
+			}
+
+			if ( null === $matched_expected_amount ) {
+				return array(
+					'http_code' => 409,
+					'body'      => array(
+						'status'  => 'error',
+						'message' => 'شناسه پرداخت با سفارش مطابقت ندارد.',
+					),
+				);
+			}
+
+			if ( $matched_expected_amount > 0 && $matched_expected_amount !== $amount ) {
+				return array(
+					'http_code' => 409,
+					'body'      => array(
+						'status'  => 'error',
+						'message' => 'مبلغ تاییدشده با مبلغ یکتای سفارش مطابقت ندارد.',
+					),
+				);
+			}
+		} elseif ( $stored_unique > 0 && $stored_unique !== $amount ) {
 			return array(
 				'http_code' => 409,
 				'body'      => array(

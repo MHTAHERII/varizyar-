@@ -36,6 +36,8 @@ const integrationTabs = [
 
 const webhook = `Content-Type: application/json; charset=utf-8
 X-VarizYar-Event: payment.confirmed
+X-VarizYar-Delivery-Id: <delivery_uuid>
+X-VarizYar-Timestamp: <unix_seconds>
 X-VarizYar-Signature: <hex_hmac_sha256>
 
 {

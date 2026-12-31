@@ -95,3 +95,48 @@ def revoke_device_token(
         db.refresh(device_token)
 
     return _to_device_token_response(device_token)
+
+
+@router.post("/{token_id}/regenerate", response_model=DeviceTokenCreatedResponse)
+def regenerate_device_token(
+    token_id: str,
+    current_seller: Seller = Depends(get_current_seller),
+    db: Session = Depends(get_db),
+) -> DeviceTokenCreatedResponse:
+    """Atomically revoke an existing device token and issue a replacement (FR-08, FR-24)."""
+    existing = db.scalar(
+        select(DeviceToken).where(
+            DeviceToken.id == token_id,
+            DeviceToken.seller_id == current_seller.id,
+        )
+    )
+    if existing is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="توکن دستگاه یافت نشد",
+        )
+
+    now = utc_now()
+    if existing.revoked_at is None:
+        existing.revoked_at = now
+
+    raw_token, token_hash, token_prefix = generate_device_token()
+    replacement = DeviceToken(
+        seller_id=current_seller.id,
+        name=existing.name,
+        token_hash=token_hash,
+        token_prefix=token_prefix,
+    )
+    db.add(replacement)
+    db.commit()
+    db.refresh(replacement)
+
+    return DeviceTokenCreatedResponse(
+        id=replacement.id,
+        name=replacement.name,
+        token_prefix=replacement.token_prefix,
+        is_active=True,
+        revoked_at=None,
+        created_at=replacement.created_at,
+        token=raw_token,
+    )

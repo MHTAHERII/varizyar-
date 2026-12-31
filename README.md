@@ -7,22 +7,20 @@
 ```text
 varizyar/
 ├── backend/             # هسته API (FastAPI + SQLAlchemy 2 + PostgreSQL + Alembic)
-├── frontend/            # داشبورد فروشنده و پنل شبیه‌ساز بانک (Next.js 15 RTL + Tailwind)
-├── woocommerce-plugin/  # پلاگین رسمی ووکامرس (PHP 8+، HPOS، Checkout Blocks، HMAC)
-├── docs/                # دیاگرام معماری تعاملی برای داوران (architecture.html)
-├── scripts/             # اسکریپت اجرای یک‌کلیک دمو (start-demo.ps1)
-├── DEMO_GUIDE.md        # راهنمای ۳ دقیقه‌ای ارائه و چک‌لیست معیارهای پذیرش MVP
+├── frontend/            # لندینگ پیج عمومی (/)، داشبورد فروشنده (/dashboard) و شبیه‌ساز بانک (Next.js 15 RTL)
+├── woocommerce-plugin/  # پلاگین رسمی ووکامرس (PHP 8+، HPOS، Checkout Blocks، HMAC + Replay Guard)
+├── specs/ & .specify/   # ساختار Spec-Driven Development (GitHub Spec Kit) و لیست تسک‌های Convergence
+├── docs/                # دیاگرام معماری تعاملی (architecture.html)، SRS لندینگ و اسکرین‌شات‌های E2E
+├── scripts/             # start-demo.ps1، تست Playwright E2E و بسته‌بندی ZIP پلاگین ووکامرس
+├── DEMO_GUIDE.md        # راهنمای ۳ دقیقه‌ای ارائه و چک‌لیست واقعی معیارهای پذیرش MVP
 └── docker-compose.yml   # PostgreSQL + Backend + Frontend + WordPress/WooCommerce دمو
 ```
 
-## وضعیت فازهای توسعه
+## قابلیت‌های کلیدی پیاده‌سازی‌شده
 
-- [x] **فاز ۱:** معماری، مدل‌های دیتابیس (SRS §4.2)، امنیت/رمزنگاری/ماسک لاگ، احراز هویت و CRUD فروشنده، کارت (Luhn)، فروشگاه و توکن دستگاه
-- [x] **فاز ۲:** موتور مبلغ یکتا (`AmountReservation`)، پارسر پیامک فارسی (۸ بانک / ۱۰ قالب + تاریخ شمسی) و موتور تطبیق + صف بررسی دستی
-- [x] **فاز ۳:** وبهوک با امضای `HMAC-SHA256`، صف تلاش مجدد ۵ مرحله‌ای (`1/5/15/30/60` دقیقه)، API شبیه‌ساز بانک دمو و اسکریپت Seed
-- [x] **فاز ۴:** داشبورد فارسی راست‌چین فروشنده و پنل شبیه‌ساز بانک (Next.js + TypeScript + Tailwind)
-- [x] **فاز ۵:** پلاگین ووکامرس `varizyar-woocommerce` (HPOS + Checkout Blocks + تبدیل ریال به تومان `ceil` + Polling امن + وبهوک HMAC)
-- [x] **فاز ۶:** تست سرتاسری زنده در مرورگر، دیاگرام معماری تعاملی و راهنمای ارائه روز رویداد
+- **بک‌اند و هسته تطبیق:** ثبت‌نام/ورود فروشنده، اعتبارسنجی Luhn کارت، رمزنگاری Fernet و هش کلیدها، تخصیص مبلغ یکتا با قید دیتابیس `UNIQUE(card_id, unique_amount)` و خنک‌سازی ۲۴ ساعته، پارسر ۸ بانک ایرانی + تقویم شمسی، تطبیق اتمی ۱به‌۱ و پیامک دیررسیده، صف بررسی دستی، وب‌هوک `HMAC-SHA256` با ۵ تلاش مجدد خودکار، گارد SSRF تولید و Rate Limit.
+- **فرانت‌اند فارسی راست‌چین:** لندینگ‌پیج عمومی (`/`) با لوگوی سه‌بعدی و ویجت شبیه‌ساز تعاملی Hero، داشبورد پرداخت‌ها و آمار امروز (`/dashboard`)، صف بررسی دستی (`/deposits`)، مدیریت کارت/فروشگاه/بازتولید توکن دستگاه (`/settings`) و شبیه‌ساز بانک دمو (`/simulator`).
+- **پلاگین ووکامرس (`varizyar-woocommerce`):** سازگار با HPOS و Checkout Blocks، تبدیل ریال به تومان (`ceil`)، باکس پرداخت با کپی و شمارش معکوس، استعلام امن سمت سرور با Nonce بدون ارسال API Key به مرورگر، وب‌هوک Idempotent با محافظت Replay و پشتیبانی از پیامک دیررسیده پس از تمدید سفارش.
 
 ## راه‌اندازی سریع
 
@@ -35,6 +33,11 @@ varizyar/
 ```bash
 cp .env.example .env
 docker compose --profile demo up -d --build
+```
+
+ساخت بسته ZIP آماده نصب پلاگین ووکامرس (بدون فایل‌های تست):
+```powershell
+.\scripts\package-woocommerce-plugin.ps1
 ```
 
 جزئیات کامل سناریوی ارائه در [DEMO_GUIDE.md](./DEMO_GUIDE.md) قرار دارد.

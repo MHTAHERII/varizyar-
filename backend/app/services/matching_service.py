@@ -23,6 +23,7 @@ from app.services.sms_parser import (
     ParsedSMS,
     TimePrecision,
     compute_sms_dedup_hash,
+    is_sender_allowed,
     normalize_persian_text,
     parse_bank_sms,
 )
@@ -212,6 +213,14 @@ def ingest_sms_and_match(
     """Parse incoming bank SMS, enforce FR-12 idempotency, and run FR-13..17 matching."""
     received_utc = ensure_utc(received_at) if received_at else utc_now()
     parsed = parse_bank_sms(raw_text, received_at=received_utc, sender=sender)
+
+    # FR-34: Optional bank SMS shortcode whitelist enforcement for Android forwarder phase
+    if get_settings().enforce_bank_sender_whitelist and not is_sender_allowed(sender):
+        parsed = ParsedSMS(
+            is_deposit=False,
+            ignore_reason="untrusted_sender",
+            bank=parsed.bank,
+        )
 
     # For FR-12 idempotency: when SMS contains an explicit timestamp, hash text + sms_time;
     # otherwise hash text + received minute bucket so retries are deduplicated.

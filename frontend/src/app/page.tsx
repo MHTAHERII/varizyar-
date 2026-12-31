@@ -189,7 +189,7 @@ export default function LandingPage() {
             </div>
             <div className="flex flex-wrap gap-2.5">
               <Link href="/login" className="btn-primary">ورود به دموی زنده <ArrowUpLeft className="size-4" aria-hidden="true" /></Link>
-              <a href={apiDocs} className="btn-secondary"><Code2 className="size-4" aria-hidden="true" /> مشاهده داکیومنت API</a>
+              <a href={apiDocs} target="_blank" rel="noopener noreferrer" className="btn-secondary"><Code2 className="size-4" aria-hidden="true" /> مشاهده داکیومنت API</a>
             </div>
           </div>
         </section>
@@ -203,7 +203,7 @@ export default function LandingPage() {
           <nav aria-label="پیوندهای فوتر" className="flex flex-wrap gap-x-5 text-sm font-bold text-slate-700">
             <Link href="/register" className="inline-flex min-h-11 items-center hover:text-brand-800">ثبت‌نام فروشنده</Link>
             <Link href="/login" className="inline-flex min-h-11 items-center hover:text-brand-800">ورود فروشنده</Link>
-            <a href="https://github.com/MHTAHERII/varizyar-" className="inline-flex min-h-11 items-center gap-1.5 hover:text-brand-800"><GitFork className="size-4" aria-hidden="true" /> گیت‌هاب</a>
+            <a href="https://github.com/MHTAHERII/varizyar-" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 hover:text-brand-800"><GitFork className="size-4" aria-hidden="true" /> گیت‌هاب</a>
           </nav>
         </div>
       </footer>

@@ -279,7 +279,7 @@ def test_concurrent_manual_assign_multiple_deposits_to_same_payment_is_strictly_
                 ingest_sms_and_match(
                     seed_db,
                     seller=seller,
-                    raw_text=f"بانک ملی\nواریز: {(1_500_000 + i * 100):,} ریال\nبه کارت: ****4455",
+                    raw_text=f"بانک ملی\nواریز: {(1_400_000 + i * 100):,} ریال\nبه کارت: ****4455",
                 ).deposit.id
                 for i in range(6)
             ]

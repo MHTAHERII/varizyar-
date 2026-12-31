@@ -1,3 +1,4 @@
+import ipaddress
 import re
 from urllib.parse import urlparse
 
@@ -125,13 +126,37 @@ def validate_last4(value: str) -> str:
     return cleaned
 
 
+def _is_forbidden_ssrf_host(hostname: str) -> bool:
+    lowered = hostname.strip().lower().rstrip(".")
+    if not lowered or lowered in {"localhost", "localhost.localdomain"}:
+        return True
+    if lowered.endswith((".local", ".localhost", ".internal")):
+        return True
+    try:
+        ip = ipaddress.ip_address(lowered)
+    except ValueError:
+        return False
+    return (
+        ip.is_private
+        or ip.is_loopback
+        or ip.is_link_local
+        or ip.is_multicast
+        or ip.is_reserved
+        or ip.is_unspecified
+    )
+
+
 def validate_webhook_url(url: str, *, require_https: bool = False) -> str:
-    """Validate webhook URL scheme and host."""
+    """Validate webhook URL scheme, host, and SSRF boundaries in production (NFR-02)."""
     cleaned = url.strip()
     parsed = urlparse(cleaned)
     allowed_schemes = ("https",) if require_https else ("http", "https")
-    if parsed.scheme not in allowed_schemes or not parsed.netloc:
+    if parsed.scheme not in allowed_schemes or not parsed.netloc or not parsed.hostname:
         if require_https:
             raise ValueError("آدرس وبهوک در محیط عملیاتی باید با https شروع شود")
         raise ValueError("آدرس وبهوک معتبر نیست")
+    if parsed.username or parsed.password:
+        raise ValueError("آدرس وبهوک نباید شامل نام کاربری یا رمز عبور باشد")
+    if require_https and _is_forbidden_ssrf_host(parsed.hostname):
+        raise ValueError("آدرس وبهوک در محیط عملیاتی نمی‌تواند به آدرس داخلی یا لوکال اشاره کند")
     return cleaned

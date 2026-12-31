@@ -202,10 +202,30 @@ class VarizYar_WC_Gateway extends WC_Payment_Gateway {
 			return $response;
 		}
 
-		$order->update_meta_data( '_varizyar_payment_id', sanitize_text_field( (string) ( $response['id'] ?? '' ) ) );
+		$new_payment_id = sanitize_text_field( (string) ( $response['id'] ?? '' ) );
+		$new_unique     = (int) ( $response['unique_amount'] ?? 0 );
+
+		// Preserve all prior (payment_id => unique_amount) pairs so late-arriving SMS
+		// for an earlier expired payment still confirms this order (FR-15 + FR-32).
+		$known_raw = (string) $order->get_meta( '_varizyar_known_payments', true );
+		$known_map = '' !== $known_raw ? json_decode( $known_raw, true ) : array();
+		if ( ! is_array( $known_map ) ) {
+			$known_map = array();
+		}
+		$prev_payment_id = (string) $order->get_meta( '_varizyar_payment_id', true );
+		$prev_unique     = (int) $order->get_meta( '_varizyar_unique_amount', true );
+		if ( '' !== $prev_payment_id && $prev_unique > 0 && ! isset( $known_map[ $prev_payment_id ] ) ) {
+			$known_map[ $prev_payment_id ] = $prev_unique;
+		}
+		if ( '' !== $new_payment_id && $new_unique > 0 ) {
+			$known_map[ $new_payment_id ] = $new_unique;
+		}
+
+		$order->update_meta_data( '_varizyar_payment_id', $new_payment_id );
 		$order->update_meta_data( '_varizyar_base_amount', (string) (int) ( $response['base_amount'] ?? $amount_toman ) );
-		$order->update_meta_data( '_varizyar_unique_amount', (string) (int) ( $response['unique_amount'] ?? 0 ) );
+		$order->update_meta_data( '_varizyar_unique_amount', (string) $new_unique );
 		$order->update_meta_data( '_varizyar_unique_amount_rial', (string) (int) ( $response['unique_amount_rial'] ?? 0 ) );
+		$order->update_meta_data( '_varizyar_known_payments', (string) wp_json_encode( $known_map ) );
 		$order->update_meta_data( '_varizyar_card_number', sanitize_text_field( (string) ( $response['card_number'] ?? '' ) ) );
 		$order->update_meta_data( '_varizyar_holder_name', sanitize_text_field( (string) ( $response['holder_name'] ?? '' ) ) );
 		$order->update_meta_data( '_varizyar_bank', sanitize_text_field( (string) ( $response['bank'] ?? '' ) ) );

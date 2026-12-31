@@ -72,8 +72,14 @@ def test_backend_webhook_payload_matches_woocommerce_plugin_contract():
     assert "wp_verify_nonce" in gateway_php
     assert "wp_nonce_url" in gateway_php
     assert "can_view_order_payment" in gateway_php
+    assert "_varizyar_known_payments" in gateway_php
     assert "get_post_meta(" not in gateway_php
     assert "update_post_meta(" not in gateway_php
+
+    processor_php = (
+        PLUGIN_ROOT / "includes/class-varizyar-webhook-processor.php"
+    ).read_text(encoding="utf-8")
+    assert "_varizyar_known_payments" in processor_php
 
     api_client_php = (PLUGIN_ROOT / "includes/class-varizyar-api-client.php").read_text(
         encoding="utf-8"

@@ -91,6 +91,47 @@ def main() -> None:
         )
         page.on("pageerror", lambda err: page_errors.append(str(err)))
 
+        # ------------------------------------------------------------------
+        # SCENARIO 0: Public Landing Page (/) LP-01..LP-08 + 3D Logo + Mobile
+        # ------------------------------------------------------------------
+        page.goto(f"{BASE_URL}/", wait_until="networkidle")
+        page.wait_for_selector("text=پرداخت کارت‌به‌کارت را", timeout=10000)
+
+        # Verify 3D brand logo images loaded properly
+        logo_ok = page.eval_on_selector_all(
+            "img[src='/logo-3d.png']",
+            "els => els.length >= 2 && els.every(e => e.complete && e.naturalWidth > 0)",
+        )
+        assert logo_ok, "Expected 3D logo (/logo-3d.png) to load in landing navbar and footer"
+
+        # Test Hero interactive demo: exact amount -> confirmed, then wrong amount -> manual review
+        page.get_by_role("button", name="شبیه‌سازی واریز ۵۰۰٬۱۳۷ تومان").click()
+        page.wait_for_selector("text=تطبیق قطعی و ارسال وبهوک", timeout=5000)
+        page.screenshot(path=str(SHOTS_DIR / "00_landing_page_desktop.png"), full_page=False)
+
+        page.get_by_role("button", name="تست مبلغ اشتباه (۵۰۰٬۰۰۰ تومان)").click()
+        page.wait_for_selector("text=ارسال به صف بررسی دستی", timeout=5000)
+
+        # Test REST API tab includes X-VarizYar-Timestamp and X-VarizYar-Delivery-Id
+        page.get_by_role("tab", name="REST API").click()
+        page.wait_for_selector("text=X-VarizYar-Timestamp", timeout=5000)
+        page.wait_for_selector("text=X-VarizYar-Delivery-Id", timeout=5000)
+
+        # Test FAQ accordion
+        faq_btn = page.locator("#faq-button-0")
+        faq_btn.click()
+        assert faq_btn.get_attribute("aria-expanded") == "true"
+
+        # Mobile 375x812 RTL check on Landing Page
+        page.set_viewport_size({"width": 375, "height": 812})
+        page.wait_for_timeout(300)
+        landing_overflow = page.evaluate(
+            "() => document.documentElement.scrollWidth > window.innerWidth"
+        )
+        assert not landing_overflow, "Detected horizontal overflow on 375px Landing Page!"
+        page.set_viewport_size({"width": 1280, "height": 860})
+        print("[PASS] Scenario 0: Public Landing Page (/) + 3D logo + Hero demo + REST tab + mobile RTL")
+
         # Login with Demo Quick-Fill
         page.goto(f"{BASE_URL}/login", wait_until="networkidle")
         page.get_by_role("button", name="پر کردن سریع اطلاعات حساب دمو").click()

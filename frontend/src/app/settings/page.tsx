@@ -66,6 +66,7 @@ export default function SettingsPage() {
 
   // Edit store modal
   const [editingStore, setEditingStore] = useState<Store | null>(null);
+  const [editStoreName, setEditStoreName] = useState("");
   const [editStoreCardId, setEditStoreCardId] = useState("");
   const [editWebhookUrl, setEditWebhookUrl] = useState("");
   const [editExpiryMinutes, setEditExpiryMinutes] = useState("30");
@@ -231,6 +232,7 @@ export default function SettingsPage() {
 
   function openEditStore(store: Store) {
     setEditingStore(store);
+    setEditStoreName(store.name);
     setEditStoreCardId(store.card_id);
     setEditWebhookUrl(store.webhook_url || "");
     setEditExpiryMinutes(String(store.expiry_minutes));
@@ -243,6 +245,7 @@ export default function SettingsPage() {
     setError(null);
     try {
       await api.updateStore(editingStore.id, {
+        name: editStoreName.trim(),
         card_id: editStoreCardId,
         webhook_url: editWebhookUrl.trim(),
         expiry_minutes: Number(toAsciiDigits(editExpiryMinutes)) || 30,
@@ -694,25 +697,52 @@ export default function SettingsPage() {
                     </div>
                   </div>
                   {tok.is_active && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setConfirmAction({
-                          title: `ابطال توکن «${tok.name}»`,
-                          description:
-                            "پس از ابطال، دستگاه متصل با این توکن دیگر نمی‌تواند پیامک ارسال کند.",
-                          confirmLabel: "ابطال توکن",
-                          run: async () => {
-                            await api.revokeDeviceToken(tok.id);
-                            setNotice("توکن دستگاه با موفقیت ابطال شد.");
-                            await loadAll();
-                          },
-                        })
-                      }
-                      className="btn-danger px-3 py-1.5 text-xs"
-                    >
-                      ابطال توکن
-                    </button>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setConfirmAction({
+                            title: `بازتولید توکن «${tok.name}»`,
+                            description:
+                              "توکن فعلی فوراً باطل و یک توکن جدید جایگزین آن می‌شود. توکن جدید فقط یک‌بار نمایش داده می‌شود.",
+                            confirmLabel: "بازتولید توکن",
+                            run: async () => {
+                              const res = await api.regenerateDeviceToken(tok.id);
+                              setSecretReveal({
+                                title: `توکن جدید دستگاه «${res.name}»`,
+                                warning:
+                                  "توکن قبلی باطل شد. این توکن جدید مخصوص ارسال پیامک به /api/v1/sms/ingest است و فقط همین یک‌بار نمایش داده می‌شود.",
+                                items: [{ label: "توکن دستگاه جدید (X-Device-Token)", value: res.token }],
+                              });
+                              await loadAll();
+                            },
+                          })
+                        }
+                        className="btn-secondary px-3 py-1.5 text-xs"
+                      >
+                        <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>بازتولید توکن</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setConfirmAction({
+                            title: `ابطال توکن «${tok.name}»`,
+                            description:
+                              "پس از ابطال، دستگاه متصل با این توکن دیگر نمی‌تواند پیامک ارسال کند.",
+                            confirmLabel: "ابطال توکن",
+                            run: async () => {
+                              await api.revokeDeviceToken(tok.id);
+                              setNotice("توکن دستگاه با موفقیت ابطال شد.");
+                              await loadAll();
+                            },
+                          })
+                        }
+                        className="btn-danger px-3 py-1.5 text-xs"
+                      >
+                        ابطال توکن
+                      </button>
+                    </div>
                   )}
                 </div>
               ))}
@@ -780,6 +810,19 @@ export default function SettingsPage() {
       >
         <form onSubmit={handleUpdateStore} className="space-y-4">
           <div>
+            <label htmlFor="edit-store-name" className="mb-1.5 block text-sm font-semibold text-slate-700">نام فروشگاه</label>
+            <input
+              type="text"
+              required
+              minLength={2}
+              maxLength={120}
+              id="edit-store-name"
+              value={editStoreName}
+              onChange={(e) => setEditStoreName(e.target.value)}
+              className="input-field"
+            />
+          </div>
+          <div>
             <label htmlFor="edit-store-card" className="mb-1.5 block text-sm font-semibold text-slate-700">کارت مقصد</label>
             <select
               id="edit-store-card"
@@ -799,7 +842,7 @@ export default function SettingsPage() {
             <input
               type="url"
               dir="ltr"
-              placeholder="http://localhost:8080/wc-api/varizyar"
+              placeholder="https://shop.ir/?wc-api=varizyar"
               id="edit-store-webhook"
               value={editWebhookUrl}
               onChange={(e) => setEditWebhookUrl(e.target.value)}
