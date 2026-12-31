@@ -23,7 +23,8 @@ import { BankSmsText } from "@/components/BankSmsText";
 import { CardArt } from "@/components/CardArt";
 import { DashboardShell } from "@/components/DashboardShell";
 import { StatusBadge } from "@/components/StatusBadge";
-import { api, ApiError } from "@/lib/api";
+import { useToast } from "@/components/ToastProvider";
+import { api } from "@/lib/api";
 import { formatNumberFa, formatRial, formatToman, toAsciiDigits } from "@/lib/format";
 import type {
   CardSummary,
@@ -35,6 +36,7 @@ import type {
 
 export default function SimulatorPage() {
   const { seller } = useAuth();
+  const toast = useToast();
   const [banks, setBanks] = useState<SimulatedBank[]>([]);
   const [cards, setCards] = useState<CardSummary[]>([]);
   const [openPayments, setOpenPayments] = useState<SellerPayment[]>([]);
@@ -75,11 +77,11 @@ export default function SimulatorPage() {
       setOpenPayments([...pending, ...expired].filter((p) => !p.deposit_id).slice(0, 6));
       setCardId((current) => current || cardList[0]?.id || "");
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "خطا در بارگذاری پنل شبیه‌ساز");
+      setError(toast.showError(err, "خطا در بارگذاری پنل شبیه‌ساز"));
     } finally {
       setInitializing(false);
     }
-  }, [seller?.is_demo]);
+  }, [seller?.is_demo, toast]);
 
   useEffect(() => {
     if (seller?.is_demo) void loadBootstrap();
@@ -140,7 +142,7 @@ export default function SimulatorPage() {
 
   async function handleSend() {
     if (parsedAmount < 1) {
-      setError("مبلغ باید عددی مثبت (به تومان) باشد");
+      setError(toast.showError("مبلغ باید عددی مثبت (به تومان) باشد"));
       return;
     }
     setSending(true);
@@ -159,9 +161,14 @@ export default function SimulatorPage() {
       });
       const latencyMs = Math.round(performance.now() - t0);
       setLastResult({ result, latencyMs });
+      if (result.ingest_result.matched_payment_id) {
+        toast.showSuccess("پیامک بانکی تطبیق داده شد و پرداخت تأیید گردید.");
+      } else if (result.ingest_result.deposit.status === "unmatched") {
+        toast.showWarning("سفارشی خودکار تأیید نشد — پیامک به صف بررسی دستی رفت.");
+      }
       await loadBootstrap();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "ارسال پیامک شبیه‌سازی‌شده ناموفق بود");
+      setError(toast.showError(err, "ارسال پیامک شبیه‌سازی‌شده ناموفق بود"));
     } finally {
       setSending(false);
     }

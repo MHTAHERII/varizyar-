@@ -96,6 +96,14 @@ async function request<T>(
         }
       }
     }
+    const normalized = message.trim().toLowerCase();
+    if (response.status === 405 || normalized === "method not allowed") {
+      message = "این عملیات روی نسخه فعلی سرور فعال نیست؛ لطفاً سرور بک‌اند را مجدداً راه‌اندازی کنید.";
+    } else if (normalized === "not found") {
+      message = "مورد درخواستی در سرور یافت نشد.";
+    } else if (response.status >= 500 && (normalized === "internal server error" || message === "خطایی در پردازش درخواست رخ داد")) {
+      message = "خطای داخلی سرور رخ داد؛ لطفاً لحظاتی بعد دوباره تلاش کنید.";
+    }
     throw new ApiError(message, response.status);
   }
 

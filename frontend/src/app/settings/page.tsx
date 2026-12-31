@@ -5,7 +5,6 @@ import { BankCardFace } from "@/components/BankCardFace";
 import { BankLogo } from "@/components/BankLogo";
 import { CardSelect } from "@/components/CardSelect";
 import {
-  AlertCircle,
   CheckCircle2,
   CreditCard,
   Eye,
@@ -28,8 +27,9 @@ import { useAuth } from "@/components/AuthProvider";
 import { CardArt } from "@/components/CardArt";
 import { DashboardShell } from "@/components/DashboardShell";
 import { Modal } from "@/components/Modal";
+import { ErrorAlert, extractErrorInfo, useToast } from "@/components/ToastProvider";
 import { detectBank } from "@/lib/card";
-import { api, ApiError } from "@/lib/api";
+import { api } from "@/lib/api";
 import {
   formatJalaliShort,
   formatNumberFa,
@@ -45,6 +45,7 @@ interface SecretRevealPayload {
 
 export default function SettingsPage() {
   const { seller } = useAuth();
+  const toast = useToast();
   const [cards, setCards] = useState<CardSummary[]>([]);
   const [stores, setStores] = useState<Store[]>([]);
   const [tokens, setTokens] = useState<DeviceToken[]>([]);
@@ -67,6 +68,7 @@ export default function SettingsPage() {
   const [editingCard, setEditingCard] = useState<CardSummary | null>(null);
   const [updatingCard, setUpdatingCard] = useState(false);
   const [cardEditError, setCardEditError] = useState<string | null>(null);
+  const [cardEditErrorCode, setCardEditErrorCode] = useState<number | undefined>(undefined);
 
   // Add store form
   const [storeName, setStoreName] = useState("");
@@ -82,6 +84,8 @@ export default function SettingsPage() {
   const [editWebhookUrl, setEditWebhookUrl] = useState("");
   const [editExpiryMinutes, setEditExpiryMinutes] = useState("30");
   const [updatingStore, setUpdatingStore] = useState(false);
+  const [storeEditError, setStoreEditError] = useState<string | null>(null);
+  const [storeEditErrorCode, setStoreEditErrorCode] = useState<number | undefined>(undefined);
 
   // Add device token form
   const [deviceName, setDeviceName] = useState("گوشی فروشنده");
@@ -98,6 +102,21 @@ export default function SettingsPage() {
     run: () => Promise<void>;
   } | null>(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
+  const [confirmErrorCode, setConfirmErrorCode] = useState<number | undefined>(undefined);
+
+  function openConfirm(action: NonNullable<typeof confirmAction>) {
+    setConfirmError(null);
+    setConfirmErrorCode(undefined);
+    setConfirmAction(action);
+  }
+
+  function closeConfirm() {
+    if (confirmBusy) return;
+    setConfirmError(null);
+    setConfirmErrorCode(undefined);
+    setConfirmAction(null);
+  }
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -113,11 +132,11 @@ export default function SettingsPage() {
       setTokens(t);
       setStoreCardId((previous) => c.some((card) => card.id === previous) ? previous : c[0]?.id ?? "");
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "خطا در بارگذاری تنظیمات");
+      setError(toast.showError(err, "خطا در بارگذاری تنظیمات"));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [toast]);
 
   useEffect(() => {
     if (seller) void loadAll();
@@ -137,7 +156,7 @@ export default function SettingsPage() {
       const detail = await api.getCard(cardId);
       setRevealedCards((prev) => ({ ...prev, [cardId]: detail.card_number }));
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "خطا در دریافت شماره کارت");
+      setError(toast.showError(err, "خطا در دریافت شماره کارت"));
     } finally {
       setRevealingCardId(null);
     }
@@ -153,10 +172,12 @@ export default function SettingsPage() {
       await api.createCard({ card_number: digits, holder_name: holderName.trim() });
       setCardNumber("");
       setHolderName("");
-      setNotice("کارت مقصد با اعتبارسنجی Luhn و رمزنگاری با موفقیت ثبت شد.");
+      const msg = "کارت مقصد با اعتبارسنجی Luhn و رمزنگاری با موفقیت ثبت شد.";
+      setNotice(msg);
+      toast.showSuccess(msg);
       await loadAll();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "ثبت کارت ناموفق بود");
+      setError(toast.showError(err, "ثبت کارت ناموفق بود"));
     } finally {
       setSavingCard(false);
     }
@@ -169,11 +190,13 @@ export default function SettingsPage() {
     const holderName = String(form.get("holder_name")).trim();
     if (holderName.length < 2) {
       setCardEditError("نام صاحب کارت باید دست‌کم دو کاراکتر داشته باشد.");
+      setCardEditErrorCode(undefined);
       return;
     }
 
     setUpdatingCard(true);
     setCardEditError(null);
+    setCardEditErrorCode(undefined);
     setNotice(null);
     try {
       const updated = await api.updateCard(editingCard.id, { holder_name: holderName });
@@ -181,9 +204,14 @@ export default function SettingsPage() {
         ? { ...card, holder_name: updated.holder_name }
         : card));
       setEditingCard(null);
-      setNotice("اطلاعات کارت به‌روزرسانی شد.");
+      const msg = "اطلاعات کارت به‌روزرسانی شد.";
+      setNotice(msg);
+      toast.showSuccess(msg);
     } catch (err) {
-      setCardEditError(err instanceof ApiError ? err.message : "به‌روزرسانی کارت ناموفق بود.");
+      const info = extractErrorInfo(err, "به‌روزرسانی کارت ناموفق بود.");
+      setCardEditError(info.message);
+      setCardEditErrorCode(info.code);
+      toast.showError(err, "به‌روزرسانی کارت ناموفق بود.");
     } finally {
       setUpdatingCard(false);
     }
@@ -192,7 +220,9 @@ export default function SettingsPage() {
   async function handleCreateStore(e: FormEvent) {
     e.preventDefault();
     if (!storeCardId) {
-      setError("ابتدا حداقل یک کارت مقصد ثبت کنید");
+      const msg = "ابتدا حداقل یک کارت مقصد ثبت کنید";
+      setError(msg);
+      toast.showWarning(msg);
       return;
     }
     setSavingStore(true);
@@ -207,6 +237,7 @@ export default function SettingsPage() {
       setStoreName("");
       setWebhookUrl("");
       setExpiryMinutes("30");
+      toast.showSuccess(`فروشگاه «${created.name}» با موفقیت ایجاد شد.`);
       setSecretReveal({
         title: `کلیدهای فروشگاه «${created.name}»`,
         warning:
@@ -218,13 +249,15 @@ export default function SettingsPage() {
       });
       await loadAll();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "ساخت فروشگاه ناموفق بود");
+      setError(toast.showError(err, "ساخت فروشگاه ناموفق بود"));
     } finally {
       setSavingStore(false);
     }
   }
 
   function openEditStore(store: Store) {
+    setStoreEditError(null);
+    setStoreEditErrorCode(undefined);
     setEditingStore(store);
     setEditStoreName(store.name);
     setEditStoreCardId(store.card_id);
@@ -237,6 +270,8 @@ export default function SettingsPage() {
     if (!editingStore) return;
     setUpdatingStore(true);
     setError(null);
+    setStoreEditError(null);
+    setStoreEditErrorCode(undefined);
     try {
       await api.updateStore(editingStore.id, {
         name: editStoreName.trim(),
@@ -245,10 +280,15 @@ export default function SettingsPage() {
         expiry_minutes: Number(toAsciiDigits(editExpiryMinutes)) || 30,
       });
       setEditingStore(null);
-      setNotice("تنظیمات فروشگاه بروزرسانی شد.");
+      const msg = "تنظیمات فروشگاه بروزرسانی شد.";
+      setNotice(msg);
+      toast.showSuccess(msg);
       await loadAll();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "بروزرسانی فروشگاه ناموفق بود");
+      const info = extractErrorInfo(err, "بروزرسانی فروشگاه ناموفق بود");
+      setStoreEditError(info.message);
+      setStoreEditErrorCode(info.code);
+      toast.showError(err, "بروزرسانی فروشگاه ناموفق بود");
     } finally {
       setUpdatingStore(false);
     }
@@ -261,6 +301,7 @@ export default function SettingsPage() {
     try {
       const created = await api.createDeviceToken(deviceName);
       setDeviceName("گوشی فروشنده");
+      toast.showSuccess(`توکن دستگاه «${created.name}» با موفقیت تولید شد.`);
       setSecretReveal({
         title: `توکن دستگاه «${created.name}»`,
         warning:
@@ -269,7 +310,7 @@ export default function SettingsPage() {
       });
       await loadAll();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "ساخت توکن دستگاه ناموفق بود");
+      setError(toast.showError(err, "ساخت توکن دستگاه ناموفق بود"));
     } finally {
       setSavingToken(false);
     }
@@ -279,11 +320,16 @@ export default function SettingsPage() {
     if (!confirmAction) return;
     setConfirmBusy(true);
     setError(null);
+    setConfirmError(null);
+    setConfirmErrorCode(undefined);
     try {
       await confirmAction.run();
       setConfirmAction(null);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "عملیات ناموفق بود");
+      const info = extractErrorInfo(err, "عملیات ناموفق بود");
+      setConfirmError(info.message);
+      setConfirmErrorCode(info.code);
+      toast.showError(err, "عملیات ناموفق بود");
     } finally {
       setConfirmBusy(false);
     }
@@ -309,13 +355,11 @@ export default function SettingsPage() {
       )}
 
       {error && (
-        <div
-          role="alert"
-          className="mb-5 flex items-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
-        >
-          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{error}</span>
-        </div>
+        <ErrorAlert
+          message={error}
+          onDismiss={() => setError(null)}
+          className="mb-5"
+        />
       )}
 
       {loading ? (
@@ -346,6 +390,7 @@ export default function SettingsPage() {
                       aria-label="ویرایش کارت"
                       onClick={() => {
                         setCardEditError(null);
+                        setCardEditErrorCode(undefined);
                         setEditingCard(card);
                       }}
                       className="hover:bg-slate-50 hover:text-brand-800"
@@ -373,14 +418,16 @@ export default function SettingsPage() {
                       type="button"
                       aria-label="حذف کارت"
                       onClick={() =>
-                        setConfirmAction({
+                        openConfirm({
                           title: <>حذف کارت <bdi dir="ltr" className="inline-block font-mono">****{card.last4}</bdi></>,
                           description:
                             "اگر این کارت به فروشگاهی متصل نباشد برای همیشه حذف می‌شود.",
                           confirmLabel: "حذف کارت",
                           run: async () => {
                             await api.deleteCard(card.id);
-                            setNotice("کارت با موفقیت حذف شد.");
+                            const msg = "کارت با موفقیت حذف شد.";
+                            setNotice(msg);
+                            toast.showSuccess(msg);
                             await loadAll();
                           },
                         })
@@ -530,13 +577,14 @@ export default function SettingsPage() {
                         <button
                           type="button"
                           onClick={() =>
-                            setConfirmAction({
+                            openConfirm({
                               title: `بازتولید کلید API برای «${store.name}»`,
                               description:
                                 "کلید API قبلی فوراً از کار می‌افتد و باید کلید جدید را در ووکامرس وارد کنید.",
                               confirmLabel: "بازتولید کلید API",
                               run: async () => {
                                 const res = await api.regenerateApiKey(store.id);
+                                toast.showSuccess(`کلید API فروشگاه «${store.name}» بازتولید شد.`);
                                 setSecretReveal({
                                   title: `کلید API جدید «${store.name}»`,
                                   warning: "کلید قبلی باطل شد. کلید جدید فقط همین یک‌بار نمایش داده می‌شود.",
@@ -554,13 +602,14 @@ export default function SettingsPage() {
                         <button
                           type="button"
                           onClick={() =>
-                            setConfirmAction({
+                            openConfirm({
                               title: `بازتولید راز وبهوک برای «${store.name}»`,
                               description:
                                 "امضای HMAC وبهوک‌های بعدی با راز جدید تولید می‌شود و باید در ووکامرس بروزرسانی شود.",
                               confirmLabel: "بازتولید راز وبهوک",
                               run: async () => {
                                 const res = await api.regenerateWebhookSecret(store.id);
+                                toast.showSuccess(`راز وبهوک فروشگاه «${store.name}» بازتولید شد.`);
                                 setSecretReveal({
                                   title: `راز وبهوک جدید «${store.name}»`,
                                   warning: "راز وبهوک جدید را در تنظیمات پلاگین ووکامرس جایگزین کنید.",
@@ -578,14 +627,16 @@ export default function SettingsPage() {
                         <button
                           type="button"
                           onClick={() =>
-                            setConfirmAction({
+                            openConfirm({
                               title: `حذف فروشگاه «${store.name}»`,
                               description:
                                 "اگر برای این فروشگاه سابقه پرداخت ثبت نشده باشد، فروشگاه و کلیدهای آن برای همیشه حذف می‌شوند.",
                               confirmLabel: "حذف فروشگاه",
                               run: async () => {
                                 await api.deleteStore(store.id);
-                                setNotice(`فروشگاه «${store.name}» با موفقیت حذف شد.`);
+                                const msg = `فروشگاه «${store.name}» با موفقیت حذف شد.`;
+                                setNotice(msg);
+                                toast.showSuccess(msg);
                                 await loadAll();
                               },
                             })
@@ -700,13 +751,14 @@ export default function SettingsPage() {
                       <button
                         type="button"
                         onClick={() =>
-                          setConfirmAction({
+                          openConfirm({
                             title: `بازتولید توکن «${tok.name}»`,
                             description:
                               "توکن فعلی فوراً باطل و یک توکن جدید جایگزین آن می‌شود. توکن جدید فقط یک‌بار نمایش داده می‌شود.",
                             confirmLabel: "بازتولید توکن",
                             run: async () => {
                               const res = await api.regenerateDeviceToken(tok.id);
+                              toast.showSuccess(`توکن دستگاه «${res.name}» بازتولید شد.`);
                               setSecretReveal({
                                 title: `توکن جدید دستگاه «${res.name}»`,
                                 warning:
@@ -725,14 +777,16 @@ export default function SettingsPage() {
                       <button
                         type="button"
                         onClick={() =>
-                          setConfirmAction({
+                          openConfirm({
                             title: `ابطال توکن «${tok.name}»`,
                             description:
                               "پس از ابطال، دستگاه متصل با این توکن دیگر نمی‌تواند پیامک ارسال کند.",
                             confirmLabel: "ابطال توکن",
                             run: async () => {
                               await api.revokeDeviceToken(tok.id);
-                              setNotice("توکن دستگاه با موفقیت ابطال شد.");
+                              const msg = "توکن دستگاه با موفقیت ابطال شد.";
+                              setNotice(msg);
+                              toast.showSuccess(msg);
                               await loadAll();
                             },
                           })
@@ -770,15 +824,25 @@ export default function SettingsPage() {
 
       <Modal
         open={editingCard !== null}
-        onClose={() => { if (!updatingCard) setEditingCard(null); }}
+        onClose={() => {
+          if (updatingCard) return;
+          setEditingCard(null);
+          setCardEditError(null);
+          setCardEditErrorCode(undefined);
+        }}
         title="ویرایش کارت مقصد"
+        error={cardEditError}
+        errorCode={cardEditErrorCode}
+        onDismissError={() => {
+          setCardEditError(null);
+          setCardEditErrorCode(undefined);
+        }}
       >
         {editingCard && (
           <form onSubmit={handleUpdateCard} className="space-y-4">
             <p className="text-sm text-slate-600">
               <BankLogo bank={editingCard.bank} /> بانک {editingCard.bank} · کارت <bdi dir="ltr" className="inline-block font-mono">{editingCard.masked_card_number}</bdi>
             </p>
-            {cardEditError && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-800">{cardEditError}</p>}
             <fieldset disabled={updatingCard} className="space-y-4">
               <label className="block text-sm font-semibold text-slate-700">
                 نام صاحب کارت
@@ -799,8 +863,19 @@ export default function SettingsPage() {
       {/* Edit Store Modal */}
       <Modal
         open={editingStore !== null}
-        onClose={() => setEditingStore(null)}
+        onClose={() => {
+          if (updatingStore) return;
+          setEditingStore(null);
+          setStoreEditError(null);
+          setStoreEditErrorCode(undefined);
+        }}
         title={editingStore ? `ویرایش فروشگاه «${editingStore.name}»` : "ویرایش فروشگاه"}
+        error={storeEditError}
+        errorCode={storeEditErrorCode}
+        onDismissError={() => {
+          setStoreEditError(null);
+          setStoreEditErrorCode(undefined);
+        }}
       >
         <form onSubmit={handleUpdateStore} className="space-y-4">
           <div>
@@ -913,15 +988,21 @@ export default function SettingsPage() {
       {/* Destructive Action Confirmation Modal */}
       <Modal
         open={confirmAction !== null}
-        onClose={() => setConfirmAction(null)}
+        onClose={closeConfirm}
         title={confirmAction?.title || "تأیید عملیات"}
         description={confirmAction?.description}
+        error={confirmError}
+        errorCode={confirmErrorCode}
+        onDismissError={() => {
+          setConfirmError(null);
+          setConfirmErrorCode(undefined);
+        }}
       >
         <div className="mt-4 flex justify-end gap-2.5">
           <button
             type="button"
             disabled={confirmBusy}
-            onClick={() => setConfirmAction(null)}
+            onClick={closeConfirm}
             className="btn-secondary"
           >
             انصراف

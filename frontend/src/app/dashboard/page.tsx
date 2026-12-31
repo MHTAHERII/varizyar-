@@ -28,7 +28,8 @@ import { CardArt } from "@/components/CardArt";
 import { DashboardShell } from "@/components/DashboardShell";
 import { Modal } from "@/components/Modal";
 import { StatusBadge } from "@/components/StatusBadge";
-import { api, ApiError } from "@/lib/api";
+import { useToast } from "@/components/ToastProvider";
+import { api } from "@/lib/api";
 import {
   formatJalaliDateTime,
   formatJalaliShort,
@@ -42,6 +43,7 @@ type FilterStatus = "all" | PaymentStatus;
 
 export default function DashboardPage() {
   const { seller } = useAuth();
+  const toast = useToast();
   const [payments, setPayments] = useState<SellerPayment[]>([]);
   const [stats, setStats] = useState<TodayStats | null>(null);
   const [statusFilter, setStatusFilter] = useState<FilterStatus>("all");
@@ -57,6 +59,7 @@ export default function DashboardPage() {
   const [webhooksLoading, setWebhooksLoading] = useState(false);
   const [retryingWebhook, setRetryingWebhook] = useState(false);
   const [webhookMessage, setWebhookMessage] = useState<string | null>(null);
+  const [webhookError, setWebhookError] = useState<string | null>(null);
 
   const loadData = useCallback(
     async (silent = false) => {
@@ -70,13 +73,16 @@ export default function DashboardPage() {
         setStats(statsData);
         setPayments(paymentsData);
       } catch (err) {
-        setError(err instanceof ApiError ? err.message : "خطا در دریافت اطلاعات داشبورد");
+        const msg = silent
+          ? (err instanceof Error ? err.message : "خطا در دریافت اطلاعات داشبورد")
+          : toast.showError(err, "خطا در دریافت اطلاعات داشبورد");
+        setError(msg);
       } finally {
         setLoading(false);
         setRefreshing(false);
       }
     },
-    [statusFilter]
+    [statusFilter, toast]
   );
 
   useEffect(() => {
@@ -107,12 +113,13 @@ export default function DashboardPage() {
     setSelectedPayment(payment);
     setWebhooks([]);
     setWebhookMessage(null);
+    setWebhookError(null);
     setWebhooksLoading(true);
     try {
       const list = await api.listPaymentWebhooks(payment.id);
       setWebhooks(list);
     } catch (err) {
-      setWebhookMessage(err instanceof ApiError ? err.message : "خطا در دریافت وضعیت وبهوک");
+      setWebhookError(toast.showError(err, "خطا در دریافت وضعیت وبهوک"));
     } finally {
       setWebhooksLoading(false);
     }
@@ -122,17 +129,22 @@ export default function DashboardPage() {
     if (!selectedPayment) return;
     setRetryingWebhook(true);
     setWebhookMessage(null);
+    setWebhookError(null);
     try {
       const result = await api.retryPaymentWebhook(selectedPayment.id);
       const updated = await api.listPaymentWebhooks(selectedPayment.id);
       setWebhooks(updated);
-      setWebhookMessage(
-        result.status === "delivered"
-          ? "وبهوک با موفقیت ارسال و تأیید شد."
-          : `ارسال وبهوک ناموفق بود (${result.response_code ?? "خطای شبکه"}).`
-      );
+      if (result.status === "delivered") {
+        const msg = "وبهوک با موفقیت ارسال و تأیید شد.";
+        setWebhookMessage(msg);
+        toast.showSuccess(msg);
+      } else {
+        const msg = `ارسال وبهوک ناموفق بود (${result.response_code ?? "خطای شبکه"}).`;
+        setWebhookError(msg);
+        toast.showError(msg);
+      }
     } catch (err) {
-      setWebhookMessage(err instanceof ApiError ? err.message : "خطا در ارسال مجدد وبهوک");
+      setWebhookError(toast.showError(err, "خطا در ارسال مجدد وبهوک"));
     } finally {
       setRetryingWebhook(false);
     }
@@ -362,13 +374,18 @@ export default function DashboardPage() {
       {/* Webhook Delivery Modal */}
       <Modal
         open={selectedPayment !== null}
-        onClose={() => setSelectedPayment(null)}
+        onClose={() => {
+          setWebhookError(null);
+          setSelectedPayment(null);
+        }}
         title={selectedPayment ? <>گزارش وبهوک سفارش <bdi dir="ltr" className="inline-block break-all">#{selectedPayment.order_ref}</bdi></> : "گزارش وبهوک"}
         description={
           selectedPayment
             ? `مبلغ یکتا: ${formatToman(selectedPayment.unique_amount)}`
             : undefined
         }
+        error={webhookError}
+        onDismissError={() => setWebhookError(null)}
         maxWidthClass="max-w-xl"
       >
         {webhookMessage && (

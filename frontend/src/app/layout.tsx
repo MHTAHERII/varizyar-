@@ -3,6 +3,7 @@ import { Vazirmatn } from "next/font/google";
 import type { ReactNode } from "react";
 
 import { AuthProvider } from "@/components/AuthProvider";
+import { ToastProvider } from "@/components/ToastProvider";
 import "./globals.css";
 
 const vazirmatn = Vazirmatn({
@@ -22,7 +23,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html data-scroll-behavior="smooth" lang="fa" dir="rtl" className={vazirmatn.variable}>
       <body className="font-sans">
-        <AuthProvider>{children}</AuthProvider>
+        <ToastProvider>
+          <AuthProvider>{children}</AuthProvider>
+        </ToastProvider>
       </body>
     </html>
   );

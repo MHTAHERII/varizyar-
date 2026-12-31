@@ -20,7 +20,8 @@ import { CardArt } from "@/components/CardArt";
 import { DashboardShell } from "@/components/DashboardShell";
 import { Modal } from "@/components/Modal";
 import { StatusBadge } from "@/components/StatusBadge";
-import { api, ApiError } from "@/lib/api";
+import { useToast } from "@/components/ToastProvider";
+import { api } from "@/lib/api";
 import { formatJalaliDateTime, formatNumberFa, formatToman } from "@/lib/format";
 import type { Deposit, DepositStatus, SellerPayment } from "@/lib/types";
 
@@ -28,6 +29,7 @@ type TabStatus = "all" | DepositStatus;
 
 export default function DepositsPage() {
   const { seller } = useAuth();
+  const toast = useToast();
   const [deposits, setDeposits] = useState<Deposit[]>([]);
   const [unmatchedCount, setUnmatchedCount] = useState(0);
   const [activeTab, setActiveTab] = useState<TabStatus>("unmatched");
@@ -41,10 +43,12 @@ export default function DepositsPage() {
   const [loadingCandidates, setLoadingCandidates] = useState(false);
   const [selectedPaymentId, setSelectedPaymentId] = useState<string>("");
   const [assignSubmitting, setAssignSubmitting] = useState(false);
+  const [assignError, setAssignError] = useState<string | null>(null);
 
   // Reject confirmation modal state
   const [rejectTarget, setRejectTarget] = useState<Deposit | null>(null);
   const [rejectSubmitting, setRejectSubmitting] = useState(false);
+  const [rejectError, setRejectError] = useState<string | null>(null);
 
   const loadDeposits = useCallback(async () => {
     setLoading(true);
@@ -57,11 +61,11 @@ export default function DepositsPage() {
       setDeposits(list);
       setUnmatchedCount(stats.unmatched_deposits_count);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "خطا در دریافت لیست واریزها");
+      setError(toast.showError(err, "خطا در دریافت لیست واریزها"));
     } finally {
       setLoading(false);
     }
-  }, [activeTab]);
+  }, [activeTab, toast]);
 
   useEffect(() => {
     if (seller) void loadDeposits();
@@ -71,6 +75,7 @@ export default function DepositsPage() {
     setAssignTarget(deposit);
     setCandidatePayments([]);
     setSelectedPaymentId("");
+    setAssignError(null);
     setLoadingCandidates(true);
     setNotice(null);
     try {
@@ -89,7 +94,9 @@ export default function DepositsPage() {
         setSelectedPaymentId(combined[0].id);
       }
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "خطا در دریافت پرداخت‌های قابل تخصیص");
+      const msg = toast.showError(err, "خطا در دریافت پرداخت‌های قابل تخصیص");
+      setAssignError(msg);
+      setError(msg);
     } finally {
       setLoadingCandidates(false);
     }
@@ -98,16 +105,19 @@ export default function DepositsPage() {
   async function confirmAssign() {
     if (!assignTarget || !selectedPaymentId) return;
     setAssignSubmitting(true);
+    setAssignError(null);
     setError(null);
     try {
       const res = await api.assignDeposit(assignTarget.id, selectedPaymentId);
       setAssignTarget(null);
-      setNotice(
-        `واریز با موفقیت به پرداخت ${res.payment_id.slice(0, 8)} تخصیص داده شد و وبهوک ارسال گردید.`
-      );
+      const msg = `واریز با موفقیت به پرداخت ${res.payment_id.slice(0, 8)} تخصیص داده شد و وبهوک ارسال گردید.`;
+      setNotice(msg);
+      toast.showSuccess(msg);
       await loadDeposits();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "تخصیص دستی ناموفق بود");
+      const msg = toast.showError(err, "تخصیص دستی ناموفق بود");
+      setAssignError(msg);
+      setError(msg);
     } finally {
       setAssignSubmitting(false);
     }
@@ -116,14 +126,19 @@ export default function DepositsPage() {
   async function confirmReject() {
     if (!rejectTarget) return;
     setRejectSubmitting(true);
+    setRejectError(null);
     setError(null);
     try {
       await api.rejectDeposit(rejectTarget.id);
       setRejectTarget(null);
-      setNotice("واریز با موفقیت رد شد و از صف بررسی دستی خارج گردید.");
+      const msg = "واریز با موفقیت رد شد و از صف بررسی دستی خارج گردید.";
+      setNotice(msg);
+      toast.showSuccess(msg);
       await loadDeposits();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "رد واریز ناموفق بود");
+      const msg = toast.showError(err, "رد واریز ناموفق بود");
+      setRejectError(msg);
+      setError(msg);
     } finally {
       setRejectSubmitting(false);
     }
@@ -285,13 +300,20 @@ export default function DepositsPage() {
       {/* Assign Deposit Modal */}
       <Modal
         open={assignTarget !== null}
-        onClose={() => setAssignTarget(null)}
+        onClose={() => {
+          if (!assignSubmitting) {
+            setAssignError(null);
+            setAssignTarget(null);
+          }
+        }}
         title="تخصیص دستی واریز به پرداخت"
         description={
           assignTarget
             ? `مبلغ واریز: ${formatToman(assignTarget.amount)} — پرداخت مورد نظر را انتخاب کنید تا تأیید و وبهوک ارسال شود.`
             : undefined
         }
+        error={assignError}
+        onDismissError={() => setAssignError(null)}
         maxWidthClass="max-w-xl"
       >
         {loadingCandidates ? (
@@ -380,9 +402,16 @@ export default function DepositsPage() {
       {/* Reject Confirmation Modal */}
       <Modal
         open={rejectTarget !== null}
-        onClose={() => { if (!rejectSubmitting) setRejectTarget(null); }}
+        onClose={() => {
+          if (!rejectSubmitting) {
+            setRejectError(null);
+            setRejectTarget(null);
+          }
+        }}
         title="رد کردن واریز بدون تطبیق"
         description="پس از رد کردن، این واریز به وضعیت rejected می‌رود و دیگر قابل تخصیص نخواهد بود."
+        error={rejectError}
+        onDismissError={() => setRejectError(null)}
       >
         {rejectTarget && (
           <div className="rounded-xl bg-slate-50 p-3.5 text-sm text-slate-700">

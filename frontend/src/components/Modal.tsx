@@ -3,10 +3,15 @@
 import { X } from "lucide-react";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 
+import { ErrorAlert } from "@/components/ToastProvider";
+
 interface ModalProps {
   open: boolean;
   title: ReactNode;
   description?: string;
+  error?: string | null;
+  errorCode?: number;
+  onDismissError?: () => void;
   onClose: () => void;
   children: ReactNode;
   maxWidthClass?: string;
@@ -16,6 +21,9 @@ export function Modal({
   open,
   title,
   description,
+  error,
+  errorCode,
+  onDismissError,
   onClose,
   children,
   maxWidthClass = "max-w-lg",
@@ -59,6 +67,14 @@ export function Modal({
             <X className="size-5" aria-hidden="true" />
           </button>
         </div>
+        {error && (
+          <ErrorAlert
+            message={error}
+            code={errorCode}
+            onDismiss={onDismissError}
+            className="mb-4"
+          />
+        )}
         {children}
       </div>}
     </dialog>
