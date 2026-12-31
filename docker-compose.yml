@@ -1,0 +1,79 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: varizyar-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-varizyar}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-varizyar_dev_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-varizyar}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-varizyar} -d ${POSTGRES_DB:-varizyar}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: varizyar-backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-varizyar}:${POSTGRES_PASSWORD:-varizyar_dev_pass}@db:5432/${POSTGRES_DB:-varizyar}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    command: >
+      sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+
+  # WordPress + WooCommerce Demo Store (activate with: docker compose --profile demo up -d)
+  wp-db:
+    image: mariadb:11
+    container_name: varizyar-wp-db
+    profiles: ["demo"]
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${WP_DB_NAME:-wordpress}
+      MYSQL_USER: ${WP_DB_USER:-wordpress}
+      MYSQL_PASSWORD: ${WP_DB_PASSWORD:-wordpress_dev_pass}
+      MYSQL_ROOT_PASSWORD: ${WP_DB_ROOT_PASSWORD:-wordpress_root_pass}
+    volumes:
+      - wp_db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  wordpress:
+    image: wordpress:6.7-php8.2-apache
+    container_name: varizyar-wordpress
+    profiles: ["demo"]
+    restart: unless-stopped
+    depends_on:
+      wp-db:
+        condition: service_healthy
+    ports:
+      - "8080:80"
+    environment:
+      WORDPRESS_DB_HOST: wp-db:3306
+      WORDPRESS_DB_USER: ${WP_DB_USER:-wordpress}
+      WORDPRESS_DB_PASSWORD: ${WP_DB_PASSWORD:-wordpress_dev_pass}
+      WORDPRESS_DB_NAME: ${WP_DB_NAME:-wordpress}
+    volumes:
+      - wp_data:/var/www/html
+      - ./woocommerce-plugin/varizyar-woocommerce:/var/www/html/wp-content/plugins/varizyar-woocommerce
+
+volumes:
+  pg_data:
+  wp_db_data:
+  wp_data:
