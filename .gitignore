@@ -32,6 +32,9 @@ frontend/build/
 # WordPress / WooCommerce local artifacts
 *.zip
 
+# Temporary E2E runtime artifacts
+.tmp_e2e/
+
 # IDE & OS
 .vscode/
 .idea/
