@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>معماری تعاملی واریزیار — BuildUp Challenge</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --brand: #047857;
+      --brand-soft: #ecfdf5;
+      --brand-border: #a7f3d0;
+      --amber: #b45309;
+      --amber-soft: #fffbeb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Vazirmatn", Tahoma, system-ui, sans-serif;
+      line-height: 1.7;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 32px 20px 56px; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 16px; margin-bottom: 28px;
+    }
+    h1 { margin: 0; font-size: 26px; font-weight: 800; }
+    .subtitle { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+    .badge {
+      background: var(--brand-soft); color: var(--brand); border: 1px solid var(--brand-border);
+      padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    }
+    .controls {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px;
+    }
+    .step-btn {
+      border: 1px solid var(--border); background: var(--surface); color: var(--ink);
+      padding: 9px 14px; border-radius: 12px; font-family: inherit; font-size: 13px;
+      font-weight: 600; cursor: pointer; transition: transform 140ms ease, background 140ms ease, border-color 140ms ease;
+    }
+    .step-btn:hover { background: #f1f5f9; }
+    .step-btn:active { transform: scale(0.97); }
+    .step-btn.active {
+      background: var(--brand); color: #fff; border-color: var(--brand);
+    }
+    .diagram-grid {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px;
+      margin-bottom: 24px;
+    }
+    @media (max-width: 900px) { .diagram-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 560px) { .diagram-grid { grid-template-columns: 1fr; } }
+    .node {
+      background: var(--surface); border: 2px solid var(--border); border-radius: 18px;
+      padding: 18px; cursor: pointer; position: relative;
+      transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+    }
+    .node:hover { border-color: #94a3b8; }
+    .node.active {
+      border-color: var(--brand); background: var(--brand-soft);
+      box-shadow: 0 10px 24px -12px rgba(4, 120, 87, 0.35);
+      transform: translateY(-2px);
+    }
+    .node-num {
+      display: inline-flex; width: 28px; height: 28px; align-items: center; justify-content: center;
+      border-radius: 8px; background: #0f172a; color: #fff; font-size: 13px; font-weight: 800;
+      margin-bottom: 10px;
+    }
+    .node.active .node-num { background: var(--brand); }
+    .node h3 { margin: 0 0 6px; font-size: 15px; font-weight: 800; }
+    .node p { margin: 0; font-size: 12.5px; color: var(--muted); }
+    .detail-panel {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+      padding: 24px; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+    .detail-head {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; border-bottom: 1px solid #f1f5f9; padding-bottom: 14px; margin-bottom: 16px;
+    }
+    .detail-title { margin: 0; font-size: 18px; font-weight: 800; }
+    .endpoint {
+      font-family: ui-monospace, Menlo, monospace; font-size: 12px; background: #0f172a;
+      color: #a7f3d0; padding: 5px 10px; border-radius: 8px; direction: ltr;
+    }
+    .bullets { margin: 0; padding-right: 20px; font-size: 14px; color: #334155; }
+    .bullets li { margin-bottom: 8px; }
+    .sec-strip {
+      margin-top: 24px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px;
+    }
+    @media (max-width: 780px) { .sec-strip { grid-template-columns: 1fr; } }
+    .sec-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px;
+    }
+    .sec-card strong { display: block; font-size: 13.5px; margin-bottom: 4px; color: var(--brand); }
+    .sec-card span { font-size: 12.5px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>معماری تعاملی سرویس واریزیار (VarizYar)</h1>
+        <p class="subtitle">تأیید خودکار پرداخت کارت‌به‌کارت برای فروشگاه‌های آنلاین و ووکامرس — رویداد BuildUp Challenge</p>
+      </div>
+      <span class="badge">تأخیر تأیید: زیر ۵ ثانیه · بدون نگهداری وجه</span>
+    </header>
+
+    <div class="controls" role="tablist" aria-label="مراحل جریان پرداخت">
+      <button class="step-btn active" data-step="0">۱. ثبت سفارش و مبلغ یکتا</button>
+      <button class="step-btn" data-step="1">۲. دریافت و پارس پیامک بانکی</button>
+      <button class="step-btn" data-step="2">۳. موتور تطبیق قطعی + بررسی دستی</button>
+      <button class="step-btn" data-step="3">۴. وبهوک HMAC و تکمیل سفارش</button>
+    </div>
+
+    <div class="diagram-grid">
+      <div class="node active" data-step="0">
+        <div class="node-num">۱</div>
+        <h3>فروشگاه (ووکامرس + پلاگین)</h3>
+        <p>تبدیل ریال به تومان (ceil)، ساخت پرداخت با X-API-Key و نمایش مبلغ یکتا (مثلاً ۵۰۰٬۱۳۷ تومان)</p>
+      </div>
+      <div class="node" data-step="1">
+        <div class="node-num">۲</div>
+        <h3>دریافت پیامک (گوشی / شبیه‌ساز)</h3>
+        <p>ارسال پیامک بانکی با X-Device-Token، فیلتر OTP/برداشت، تاریخ شمسی و نرمال‌سازی ۸+ بانک</p>
+      </div>
+      <div class="node" data-step="2">
+        <div class="node-num">۳</div>
+        <h3>موتور تطبیق (FastAPI + PostgreSQL)</h3>
+        <p>تطبیق مبلغ یکتا، ۴ رقم کارت/حساب و بازه زمانی (حتی پیامک دیررسیده تا ۲۴ ساعت) با قید ۱ به ۱</p>
+      </div>
+      <div class="node" data-step="3">
+        <div class="node-num">۴</div>
+        <h3>وبهوک امضاشده و داشبورد</h3>
+        <p>امضای HMAC-SHA256، تلاش مجدد ۵ مرحله‌ای (۱ تا ۶۰ دقیقه) و تغییر خودکار سفارش به Processing</p>
+      </div>
+    </div>
+
+    <section class="detail-panel" id="detail-panel" aria-live="polite"></section>
+
+    <section class="sec-strip">
+      <div class="sec-card">
+        <strong>امنیت در سطح بانکی (NFR-02)</strong>
+        <span>هش کلید API و توکن دستگاه، رمزنگاری Fernet شماره کارت و راز وبهوک، ماسک خودکار شماره کارت در لاگ‌ها و نفرستادن API Key به مرورگر.</span>
+      </div>
+      <div class="sec-card">
+        <strong>ضد همزمانی و Idempotent (FR-05, FR-32)</strong>
+        <span>قید یکتای دیتابیس روی (card_id, unique_amount) با قفل ۲۴ ساعته؛ درخواست تکراری order_ref، پیامک تکراری و وبهوک تکراری بی‌اثرند.</span>
+      </div>
+      <div class="sec-card">
+        <strong>غیرتملکی و مقیاس‌پذیر (NFR-05, NFR-07)</strong>
+        <span>واریزیار هیچ پولی جابه‌جا یا نگهداری نمی‌کند؛ API کاملاً Stateless است و به سادگی در چند نمونه اجرا می‌شود.</span>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const STEPS = [
+      {
+        title: "مرحله ۱: ایجاد پرداخت و رزرو مبلغ یکتا (اثر انگشت سفارش)",
+        endpoint: "POST /api/v1/payments  [X-API-Key]",
+        bullets: [
+          "پلاگین ووکامرس مبلغ سفارش را (در صورت ریال بودن با گرد کردن رو به بالا) به تومان تبدیل و به API واریزیار ارسال می‌کند.",
+          "سیستم مقدار تصادفی ۱ تا ۹۹۹ تومان اضافه کرده و با قید یکتای دیتابیس روی (card_id, unique_amount) در جدول AmountReservation قفل می‌کند تا حتی درخواست‌های همزمان مبلغ تکراری نگیرند.",
+          "مبلغ یکتا تا ۲۴ ساعت پس از انقضا یا تأیید آزاد نمی‌شود و درخواست تکراری با همان order_ref پرداخت دوم نمی‌سازد (تغییر مبلغ -> خطای 409).",
+          "صفحه پرداخت ووکامرس مبلغ یکتا (تومان و ریال)، شماره کارت، دکمه کپی و شمارش معکوس را نشان می‌دهد و وضعیت را امن از سرور وردپرس (فقط با order_key) استعلام می‌گیرد."
+        ]
+      },
+      {
+        title: "مرحله ۲: دریافت، فیلتر و پارس پیامک بانک‌های ایرانی",
+        endpoint: "POST /api/v1/sms/ingest  [X-Device-Token]",
+        bullets: [
+          "پیامک با توکن اختصاصی دستگاه (جدا از کلید فروشگاه و قابل ابطال) از گوشی فروشنده یا پنل شبیه‌ساز دمو دریافت می‌شود.",
+          "پارسر نسخه-بندی‌شده، بیش از ۸ قالب واقعی بانک‌های ملی، ملت، صادرات، تجارت، سپه، پاسارگاد، سامان و بلوبانک را می‌خواند و ریال را به تومان تبدیل می‌کند.",
+          "پیامک‌های برداشت، خرید، رمز پویا (OTP) و تبلیغاتی فوراً با وضعیت ignored فیلتر می‌شوند و پیامک تکراری (Idempotency) دوباره پردازش نمی‌شود.",
+          "تاریخ شمسی با منطقه زمانی Asia/Tehran، استنباط سال حذف‌شده (حتی در مرز سال نو)، دقت دقیقه در نبود ثانیه و ارسال زمان‌های ناخوانا به بررسی دستی پشتیبانی می‌شود."
+        ]
+      },
+      {
+        title: "مرحله ۳: موتور تطبیق قطعی و صف بررسی دستی",
+        endpoint: "GET /api/v1/deposits?status=unmatched",
+        bullets: [
+          "واریز با پرداخت‌های «در انتظار» و «منقضی» همان کارت مقایسه می‌شود: مبلغ دقیقاً برابر مبلغ یکتا، زمان واریز داخل بازه ساخت تا انقضا و رسیدن پیامک حداکثر ۲۴ ساعت بعد از انقضا.",
+          "۴ رقم آخر پیامک با شماره کارت یا شماره حساب متصل تطبیق می‌خورد؛ نبود ۴ رقم فقط برای فروشنده تک‌کارته مجاز است.",
+          "در تطبیق قطعی (دقیقاً ۱ نامزد)، با قید اتمیک ۱ به ۱، پرداخت (حتی اگر منقضی شده بود) تأیید می‌شود.",
+          "واریز بدون نامزد (مبلغ اشتباه) یا چندنامزدی به صف «بررسی دستی» می‌رود تا فروشنده در داشبورد آن را دستی تخصیص (assign) یا رد (reject) کند."
+        ]
+      },
+      {
+        title: "مرحله ۴: ارسال وبهوک امضاشده و تکمیل خودکار سفارش",
+        endpoint: "POST {webhook_url}  [X-VarizYar-Signature]",
+        bullets: [
+          "بلافاصله پس از تأیید، وبهوک با بدنه JSON استاندارد و امضای HMAC-SHA256 در پس‌زمینه ارسال می‌شود (کل زمان از پیامک تا وبهوک زیر ۵ ثانیه).",
+          "در صورت خطای موقت فروشگاه، وبهوک به صورت خودکار تا ۵ بار دیگر با فواصل ۱، ۵، ۱۵، ۳۰ و ۶۰ دقیقه تکرار می‌شود و تاریخچه کامل در WebhookDelivery ثبت می‌گردد.",
+          "پلاگین ووکامرس امضای HMAC را با hash_equals (fail-closed) بررسی کرده، سفارش را به Processing می‌برد، یادداشت فارسی ثبت می‌کند و وبهوک تکراری را بی‌اثر می‌سازد.",
+          "داشبورد فروشنده آمار تأییدهای امروز، جدول پرداخت‌ها و گزارش وبهوک را لحظه‌ای نمایش می‌دهد."
+        ]
+      }
+    ];
+
+    const panel = document.getElementById("detail-panel");
+    const buttons = document.querySelectorAll(".step-btn");
+    const nodes = document.querySelectorAll(".node");
+
+    function render(idx) {
+      const s = STEPS[idx];
+      panel.innerHTML = `
+        <div class="detail-head">
+          <h2 class="detail-title">${s.title}</h2>
+          <code class="endpoint">${s.endpoint}</code>
+        </div>
+        <ul class="bullets">${s.bullets.map(b => `<li>${b}</li>`).join("")}</ul>
+      `;
+      buttons.forEach(b => b.classList.toggle("active", Number(b.dataset.step) === idx));
+      nodes.forEach(n => n.classList.toggle("active", Number(n.dataset.step) === idx));
+    }
+
+    buttons.forEach(b => b.addEventListener("click", () => render(Number(b.dataset.step))));
+    nodes.forEach(n => n.addEventListener("click", () => render(Number(n.dataset.step))));
+    render(0);
+  </script>
+</body>
+</html>

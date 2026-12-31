@@ -299,7 +299,7 @@ export default function DashboardPage() {
             <p className="text-base font-semibold text-slate-700">پرداختی برای نمایش وجود ندارد</p>
             <p className="mt-1.5 text-sm text-slate-500">
               پس از ثبت سفارش در ووکامرس یا ارسال درخواست به{" "}
-              <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs" dir="ltr">
+              <code className="inline-block rounded bg-slate-100 px-1.5 py-0.5 text-xs" dir="ltr">
                 POST /api/v1/payments
               </code>{" "}
               پرداخت‌ها اینجا نمایش داده می‌شوند.
@@ -329,7 +329,9 @@ export default function DashboardPage() {
                         </div>
                         <div className="mt-0.5 text-xs text-slate-500">
                           {p.store_name} · کارت{" "}
-                          <span className="tabular-fa font-mono">****{p.card_last4}</span>
+                          <span dir="ltr" className="tabular-fa inline-block font-mono">
+                            ****{p.card_last4}
+                          </span>
                         </div>
                       </td>
                       <td className="tabular-fa px-4 py-3.5 text-slate-600">

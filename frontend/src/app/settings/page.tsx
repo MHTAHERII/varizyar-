@@ -363,7 +363,7 @@ export default function SettingsPage() {
 
             <form
               onSubmit={handleAddCard}
-              className="grid gap-3 rounded-xl border border-slate-200/80 bg-slate-50/40 p-4 sm:grid-cols-2 lg:grid-cols-5"
+              className="grid gap-3 rounded-xl border border-slate-200/80 bg-slate-50/40 p-4 sm:grid-cols-2 lg:grid-cols-3"
             >
               <input
                 type="text"
@@ -372,7 +372,7 @@ export default function SettingsPage() {
                 placeholder="شماره کارت ۱۶ رقمی"
                 value={cardNumber}
                 onChange={(e) => setCardNumber(e.target.value)}
-                className="input-field font-mono text-left lg:col-span-2"
+                className="input-field font-mono text-left"
               />
               <input
                 type="text"
@@ -386,22 +386,22 @@ export default function SettingsPage() {
                 type="text"
                 dir="ltr"
                 maxLength={4}
-                placeholder="۴ رقم آخر حساب (اختیاری)"
+                placeholder="۴ رقم آخر حساب متصل (اختیاری)"
                 value={accountLast4}
                 onChange={(e) => setAccountLast4(e.target.value)}
                 className="input-field font-mono text-left"
               />
-              <button type="submit" disabled={savingCard} className="btn-primary">
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                <span>{savingCard ? "ثبت..." : "افزودن کارت"}</span>
-              </button>
               <input
                 type="text"
-                placeholder="نام بانک (اختیاری - تشخیص خودکار از BIN)"
+                placeholder="نام بانک (اختیاری — تشخیص خودکار از BIN کارت)"
                 value={bankName}
                 onChange={(e) => setBankName(e.target.value)}
-                className="input-field sm:col-span-2 lg:col-span-5"
+                className="input-field sm:col-span-2"
               />
+              <button type="submit" disabled={savingCard} className="btn-primary">
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                <span>{savingCard ? "در حال ثبت..." : "افزودن کارت مقصد"}</span>
+              </button>
             </form>
           </section>
 
@@ -432,18 +432,34 @@ export default function SettingsPage() {
                         <div className="text-base font-bold text-slate-900">{store.name}</div>
                         <div className="tabular-fa mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
                           <span>
-                            کارت متصل: {card ? `${card.bank} (****${card.last4})` : store.card_id}
+                            کارت متصل:{" "}
+                            {card ? (
+                              <>
+                                {card.bank}{" "}
+                                <span dir="ltr" className="inline-block font-mono">
+                                  (****{card.last4})
+                                </span>
+                              </>
+                            ) : (
+                              store.card_id
+                            )}
                           </span>
                           <span>مهلت پرداخت: {formatNumberFa(store.expiry_minutes)} دقیقه</span>
                           <span>
                             کلید API:{" "}
-                            <code className="rounded bg-white px-1.5 py-0.5 font-mono" dir="ltr">
+                            <code
+                              className="inline-block rounded bg-white px-1.5 py-0.5 font-mono"
+                              dir="ltr"
+                            >
                               {store.api_key_prefix}
                             </code>
                           </span>
                           <span>
                             راز وبهوک:{" "}
-                            <code className="rounded bg-white px-1.5 py-0.5 font-mono" dir="ltr">
+                            <code
+                              className="inline-block rounded bg-white px-1.5 py-0.5 font-mono"
+                              dir="ltr"
+                            >
                               {store.webhook_secret_masked}
                             </code>
                           </span>
@@ -521,7 +537,7 @@ export default function SettingsPage() {
 
             <form
               onSubmit={handleCreateStore}
-              className="grid gap-3 rounded-xl border border-slate-200/80 bg-slate-50/40 p-4 sm:grid-cols-2 lg:grid-cols-5"
+              className="grid gap-3 rounded-xl border border-slate-200/80 bg-slate-50/40 p-4 sm:grid-cols-2 lg:grid-cols-3"
             >
               <input
                 type="text"
@@ -543,27 +559,27 @@ export default function SettingsPage() {
                 </option>
                 {cards.map((c) => (
                   <option key={c.id} value={c.id}>
-                    بانک {c.bank} (****{c.last4})
+                    {`بانک ${c.bank} — ${c.last4}`}
                   </option>
                 ))}
               </select>
-              <input
-                type="url"
-                dir="ltr"
-                placeholder="https://shop.ir/wc-api/varizyar"
-                value={webhookUrl}
-                onChange={(e) => setWebhookUrl(e.target.value)}
-                className="input-field font-mono text-left"
-              />
               <input
                 type="number"
                 min={5}
                 max={1440}
                 value={expiryMinutes}
                 onChange={(e) => setExpiryMinutes(e.target.value)}
-                placeholder="مهلت (دقیقه)"
+                placeholder="مهلت پرداخت (دقیقه)"
                 aria-label="مدت انقضای پرداخت به دقیقه"
                 className="input-field"
+              />
+              <input
+                type="url"
+                dir="ltr"
+                placeholder="https://shop.ir/?wc-api=varizyar"
+                value={webhookUrl}
+                onChange={(e) => setWebhookUrl(e.target.value)}
+                className="input-field font-mono text-left sm:col-span-2"
               />
               <button
                 type="submit"
@@ -571,7 +587,7 @@ export default function SettingsPage() {
                 className="btn-primary"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
-                <span>{savingStore ? "ساخت..." : "ایجاد فروشگاه"}</span>
+                <span>{savingStore ? "در حال ساخت..." : "ایجاد فروشگاه"}</span>
               </button>
             </form>
           </section>
@@ -586,7 +602,9 @@ export default function SettingsPage() {
                 <h2 className="text-lg font-bold text-slate-900">توکن دستگاه دریافت پیامک</h2>
                 <p className="text-xs text-slate-500">
                   توکن جداگانه و قابل ابطال برای ارسال پیامک بانکی به{" "}
-                  <code dir="ltr">/api/v1/sms/ingest</code>
+                  <code dir="ltr" className="inline-block rounded bg-slate-100 px-1.5 py-0.5 font-mono">
+                    /api/v1/sms/ingest
+                  </code>
                 </p>
               </div>
             </div>

@@ -219,7 +219,10 @@ export default function DepositsPage() {
                       </span>
                     )}
                     {dep.last4 && (
-                      <span className="tabular-fa rounded-lg bg-slate-100 px-2.5 py-0.5 font-mono text-xs text-slate-700">
+                      <span
+                        dir="ltr"
+                        className="tabular-fa inline-block rounded-lg bg-slate-100 px-2.5 py-0.5 font-mono text-xs text-slate-700"
+                      >
                         ****{dep.last4}
                       </span>
                     )}
@@ -308,7 +311,10 @@ export default function DepositsPage() {
                         <StatusBadge status={p.status} />
                       </div>
                       <div className="tabular-fa mt-1 text-xs text-slate-500">
-                        {p.store_name} · کارت ****{p.card_last4}
+                        {p.store_name} · کارت{" "}
+                        <span dir="ltr" className="inline-block font-mono">
+                          ****{p.card_last4}
+                        </span>
                       </div>
                     </div>
                   </div>

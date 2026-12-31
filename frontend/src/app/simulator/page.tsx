@@ -196,7 +196,7 @@ export default function SimulatorPage() {
           </div>
           <p className="mt-1 text-sm text-slate-500">
             تولید پیامک واقع‌نمای بانک‌های ایرانی و ارسال مستقیم به اندپوینت واقعی{" "}
-            <code className="rounded bg-slate-200/70 px-1.5 py-0.5 text-xs" dir="ltr">
+            <code className="inline-block rounded bg-slate-200/70 px-1.5 py-0.5 text-xs" dir="ltr">
               POST /api/v1/sms/ingest
             </code>
           </p>

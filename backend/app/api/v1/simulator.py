@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_demo_seller
-from app.core.security import generate_device_token, utc_now
+from app.core.security import generate_device_token
 from app.db.session import get_db
 from app.models import Card, DeviceToken, Seller
 from app.schemas.deposit import SmsIngestResponse
@@ -156,9 +156,9 @@ async def send_simulated_sms(
             )
     finally:
         if ephemeral_token_record is not None:
-            token_to_revoke = db.get(DeviceToken, ephemeral_token_record.id)
-            if token_to_revoke is not None and token_to_revoke.revoked_at is None:
-                token_to_revoke.revoked_at = utc_now()
+            token_to_cleanup = db.get(DeviceToken, ephemeral_token_record.id)
+            if token_to_cleanup is not None:
+                db.delete(token_to_cleanup)
                 db.commit()
 
     if ingest_resp.status_code != status.HTTP_200_OK:
