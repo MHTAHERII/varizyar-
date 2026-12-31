@@ -63,8 +63,23 @@ def test_backend_webhook_payload_matches_woocommerce_plugin_contract():
     assert len(sig) == 64
     assert all(ch in "0123456789abcdef" for ch in sig)
 
-    # Verify PHP gateway listens on HTTP_X_VARIZYAR_SIGNATURE and wc-api=varizyar
+    # Verify PHP gateway listens on HTTP_X_VARIZYAR_SIGNATURE, nonces, HPOS & SSL verify
     gateway_php = (PLUGIN_ROOT / "includes/class-varizyar-gateway.php").read_text(encoding="utf-8")
     assert "HTTP_X_VARIZYAR_SIGNATURE" in gateway_php
+    assert "HTTP_X_VARIZYAR_TIMESTAMP" in gateway_php
     assert "woocommerce_api_varizyar" in gateway_php
     assert "woocommerce_api_varizyar_status" in gateway_php
+    assert "wp_verify_nonce" in gateway_php
+    assert "wp_nonce_url" in gateway_php
+    assert "can_view_order_payment" in gateway_php
+    assert "get_post_meta(" not in gateway_php
+    assert "update_post_meta(" not in gateway_php
+
+    api_client_php = (PLUGIN_ROOT / "includes/class-varizyar-api-client.php").read_text(
+        encoding="utf-8"
+    )
+    assert "'sslverify' => true" in api_client_php
+
+    assert (PLUGIN_ROOT / "uninstall.php").is_file()
+    assert (PLUGIN_ROOT / "index.php").is_file()
+    assert (PLUGIN_ROOT / "includes/index.php").is_file()

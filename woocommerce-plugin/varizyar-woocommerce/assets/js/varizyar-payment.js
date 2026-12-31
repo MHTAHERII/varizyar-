@@ -103,7 +103,9 @@
       "order_id=" +
       encodeURIComponent(cfg.orderId) +
       "&key=" +
-      encodeURIComponent(cfg.orderKey);
+      encodeURIComponent(cfg.orderKey) +
+      "&nonce=" +
+      encodeURIComponent(cfg.nonce || "");
 
     fetch(url, { credentials: "same-origin", cache: "no-store" })
       .then(function (res) {

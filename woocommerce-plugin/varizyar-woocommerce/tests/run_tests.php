@@ -167,14 +167,49 @@ assert_same( 200, $res_dup['http_code'], 'Duplicate webhook returns 200' );
 assert_same( 'already_processed', $res_dup['body']['status'], 'Duplicate webhook returns already_processed' );
 assert_same( 1, count( $order->notes ), 'Duplicate webhook adds ZERO extra order notes' );
 
+// 3f. Replay timestamp protection (stale > 300s rejected with 401, fresh accepted)
+$order2 = new Mock_WC_Order(
+	1043,
+	array(
+		'_varizyar_payment_id'    => 'pay-uuid-1043',
+		'_varizyar_unique_amount' => 250123,
+	)
+);
+$body2   = '{"amount":250123,"base_amount":250000,"confirmed_at":"2026-12-31T10:30:00+00:00","event":"payment.confirmed","order_ref":"1043","payment_id":"pay-uuid-1043"}';
+$sig2    = hash_hmac( 'sha256', $body2, $secret );
+$loader2 = static fn( string $order_ref, string $pid ) => ( '1043' === $order_ref ) ? $order2 : null;
+
+$now_ts = 1798713000;
+$res_stale = VarizYar_Webhook_Processor::process( $body2, $sig2, $secret, $loader2, (string) ( $now_ts - 600 ), $now_ts );
+assert_same( 401, $res_stale['http_code'], 'Stale webhook timestamp (>5m) rejected with 401' );
+assert_same( 'pending', $order2->status, 'Order stays pending on replayed stale webhook' );
+
+$res_bad_ts = VarizYar_Webhook_Processor::process( $body2, $sig2, $secret, $loader2, 'not-a-number', $now_ts );
+assert_same( 401, $res_bad_ts['http_code'], 'Non-numeric webhook timestamp rejected with 401' );
+
+$res_fresh = VarizYar_Webhook_Processor::process( $body2, $sig2, $secret, $loader2, (string) ( $now_ts - 10 ), $now_ts );
+assert_same( 200, $res_fresh['http_code'], 'Fresh webhook timestamp accepted with 200' );
+assert_same( 'processing', $order2->status, 'Order transitions to processing on fresh timestamp' );
+
 // ---------------------------------------------------------------------------
-// 4. FR-28 Static Check: No API key or webhook secret in browser JS files
+// 4. FR-28 & woocommerce-plugin-dev Static Security & HPOS Checks
 // ---------------------------------------------------------------------------
 $payment_js = (string) file_get_contents( __DIR__ . '/../assets/js/varizyar-payment.js' );
 $blocks_js  = (string) file_get_contents( __DIR__ . '/../assets/js/varizyar-blocks.js' );
 assert_same( false, stripos( $payment_js, 'api_key' ) !== false, 'varizyar-payment.js never references api_key (FR-28)' );
 assert_same( false, stripos( $payment_js, 'webhook_secret' ) !== false, 'varizyar-payment.js never references webhook_secret' );
 assert_same( false, stripos( $blocks_js, 'api_key' ) !== false, 'varizyar-blocks.js never references api_key (FR-28)' );
+assert_same( true, str_contains( $payment_js, 'nonce' ), 'varizyar-payment.js sends WP nonce on status polling' );
+
+$gateway_php = (string) file_get_contents( __DIR__ . '/../includes/class-varizyar-gateway.php' );
+assert_same( true, str_contains( $gateway_php, 'wp_verify_nonce' ), 'Gateway verifies WP nonce on renew and polling' );
+assert_same( true, str_contains( $gateway_php, 'wp_nonce_url' ), 'Gateway signs renew link with wp_nonce_url' );
+assert_same( true, str_contains( $gateway_php, 'can_view_order_payment' ), 'Gateway enforces order ownership/key check before rendering PAN' );
+assert_same( false, str_contains( $gateway_php, 'get_post_meta(' ), 'HPOS compliance: zero get_post_meta calls' );
+assert_same( false, str_contains( $gateway_php, 'update_post_meta(' ), 'HPOS compliance: zero update_post_meta calls' );
+assert_same( true, file_exists( __DIR__ . '/../uninstall.php' ), 'uninstall.php exists for clean cleanup' );
+assert_same( true, file_exists( __DIR__ . '/../index.php' ), 'Root index.php directory guard exists' );
+assert_same( true, file_exists( __DIR__ . '/../includes/index.php' ), 'includes/index.php directory guard exists' );
 
 echo "\n=== VarizYar WooCommerce Plugin Tests: {$passed} passed, {$failed} failed ===\n";
 exit( $failed > 0 ? 1 : 0 );

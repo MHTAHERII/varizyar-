@@ -38,8 +38,9 @@ final class VarizYar_API_Client {
 		$response = wp_remote_post(
 			$url,
 			array(
-				'timeout' => $this->timeout,
-				'headers' => array(
+				'timeout'   => $this->timeout,
+				'sslverify' => true,
+				'headers'   => array(
 					'Content-Type' => 'application/json; charset=utf-8',
 					'Accept'       => 'application/json',
 					'X-API-Key'    => $this->api_key,
@@ -74,8 +75,9 @@ final class VarizYar_API_Client {
 		$response = wp_remote_get(
 			$url,
 			array(
-				'timeout' => $this->timeout,
-				'headers' => array(
+				'timeout'   => $this->timeout,
+				'sslverify' => true,
+				'headers'   => array(
 					'Accept'    => 'application/json',
 					'X-API-Key' => $this->api_key,
 				),

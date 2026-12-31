@@ -1,6 +1,9 @@
 <?php
 /**
- * VarizYar WooCommerce Payment Gateway (FR-26..30, FR-35).
+ * VarizYar WooCommerce Payment Gateway (FR-26..30, FR-35, NFR-02).
+ *
+ * @package VarizYar_WooCommerce
+ * @since   1.0.0
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -13,26 +16,40 @@ class VarizYar_WC_Gateway extends WC_Payment_Gateway {
 	private string $api_key = '';
 	private string $webhook_secret = '';
 
+	/**
+	 * Initialize gateway settings and hooks.
+	 *
+	 * @since 1.0.0
+	 */
 	public function __construct() {
 		$this->id                 = 'varizyar';
 		$this->icon               = '';
 		$this->has_fields         = false;
-		$this->method_title       = 'کارت‌به‌کارت خودکار (واریزیار)';
-		$this->method_description = 'تأیید خودکار پرداخت کارت‌به‌کارت بدون نیاز به ارسال رسید از طریق سرویس واریزیار.';
+		$this->method_title       = __( 'کارت‌به‌کارت خودکار (واریزیار)', 'varizyar-woocommerce' );
+		$this->method_description = __(
+			'تأیید خودکار پرداخت کارت‌به‌کارت بدون نیاز به ارسال رسید از طریق سرویس واریزیار.',
+			'varizyar-woocommerce'
+		);
 		$this->supports           = array( 'products' );
 
 		$this->init_form_fields();
 		$this->init_settings();
 
 		$this->enabled        = (string) $this->get_option( 'enabled', 'no' );
-		$this->title          = (string) $this->get_option( 'title', 'کارت‌به‌کارت خودکار (واریزیار)' );
+		$this->title          = (string) $this->get_option(
+			'title',
+			__( 'کارت‌به‌کارت خودکار (واریزیار)', 'varizyar-woocommerce' )
+		);
 		$this->description    = (string) $this->get_option(
 			'description',
-			'مبلغ یکتای سفارش را به شماره کارت نمایش‌داده‌شده واریز کنید؛ سفارش شما ظرف چند ثانیه به صورت خودکار تأیید می‌شود.'
+			__(
+				'مبلغ یکتای سفارش را به شماره کارت نمایش‌داده‌شده واریز کنید؛ سفارش شما ظرف چند ثانیه به صورت خودکار تأیید می‌شود.',
+				'varizyar-woocommerce'
+			)
 		);
-		$this->api_url        = rtrim( (string) $this->get_option( 'api_url', 'http://backend:8000' ), '/' );
-		$this->api_key        = (string) $this->get_option( 'api_key', '' );
-		$this->webhook_secret = (string) $this->get_option( 'webhook_secret', '' );
+		$this->api_url        = rtrim( esc_url_raw( (string) $this->get_option( 'api_url', 'http://backend:8000' ) ), '/' );
+		$this->api_key        = sanitize_text_field( (string) $this->get_option( 'api_key', '' ) );
+		$this->webhook_secret = sanitize_text_field( (string) $this->get_option( 'webhook_secret', '' ) );
 
 		// Admin settings save hook.
 		add_action( 'woocommerce_update_options_payment_gateways_' . $this->id, array( $this, 'process_admin_options' ) );
@@ -49,7 +66,9 @@ class VarizYar_WC_Gateway extends WC_Payment_Gateway {
 	}
 
 	/**
-	 * Gateway admin settings fields (FR-30).
+	 * Define gateway admin settings fields (FR-30).
+	 *
+	 * @since 1.0.0
 	 */
 	public function init_form_fields(): void {
 		$webhook_endpoint = function_exists( 'WC' ) && WC()
@@ -58,43 +77,56 @@ class VarizYar_WC_Gateway extends WC_Payment_Gateway {
 
 		$this->form_fields = array(
 			'enabled'        => array(
-				'title'   => 'فعال / غیرفعال',
+				'title'   => __( 'فعال / غیرفعال', 'varizyar-woocommerce' ),
 				'type'    => 'checkbox',
-				'label'   => 'فعال‌سازی روش پرداخت کارت‌به‌کارت خودکار (واریزیار)',
+				'label'   => __( 'فعال‌سازی روش پرداخت کارت‌به‌کارت خودکار (واریزیار)', 'varizyar-woocommerce' ),
 				'default' => 'yes',
 			),
 			'title'          => array(
-				'title'       => 'عنوان در صفحه تسویه',
+				'title'       => __( 'عنوان در صفحه تسویه', 'varizyar-woocommerce' ),
 				'type'        => 'text',
-				'description' => 'عنوانی که مشتری هنگام انتخاب روش پرداخت مشاهده می‌کند.',
-				'default'     => 'کارت‌به‌کارت خودکار (واریزیار)',
+				'description' => __( 'عنوانی که مشتری هنگام انتخاب روش پرداخت مشاهده می‌کند.', 'varizyar-woocommerce' ),
+				'default'     => __( 'کارت‌به‌کارت خودکار (واریزیار)', 'varizyar-woocommerce' ),
 				'desc_tip'    => true,
 			),
 			'description'    => array(
-				'title'       => 'توضیح در صفحه تسویه',
+				'title'       => __( 'توضیح در صفحه تسویه', 'varizyar-woocommerce' ),
 				'type'        => 'textarea',
-				'description' => 'توضیح کوتاه برای راهنمایی مشتری زیر نام درگاه.',
-				'default'     => 'بدون نیاز به ارسال رسید! مبلغ یکتای سفارش را کارت‌به‌کارت کنید تا سفارش شما بلافاصله خودکار تأیید شود.',
+				'description' => __( 'توضیح کوتاه برای راهنمایی مشتری زیر نام درگاه.', 'varizyar-woocommerce' ),
+				'default'     => __(
+					'بدون نیاز به ارسال رسید! مبلغ یکتای سفارش را کارت‌به‌کارت کنید تا سفارش شما بلافاصله خودکار تأیید شود.',
+					'varizyar-woocommerce'
+				),
 				'desc_tip'    => true,
 			),
 			'api_url'        => array(
-				'title'       => 'آدرس سرور واریزیار',
+				'title'       => __( 'آدرس سرور واریزیار', 'varizyar-woocommerce' ),
 				'type'        => 'text',
-				'description' => 'آدرس پایه API واریزیار بدون اسلش انتهایی (مثال: https://api.varizyar.ir یا در Docker: http://backend:8000).',
+				'description' => __(
+					'آدرس پایه API واریزیار بدون اسلش انتهایی (مثال: https://api.varizyar.ir یا در Docker: http://backend:8000).',
+					'varizyar-woocommerce'
+				),
 				'default'     => 'http://backend:8000',
 				'placeholder' => 'https://api.varizyar.ir',
 			),
 			'api_key'        => array(
-				'title'       => 'کلید API فروشگاه',
+				'title'       => __( 'کلید API فروشگاه', 'varizyar-woocommerce' ),
 				'type'        => 'password',
-				'description' => 'کلید vy_live_... تولیدشده در داشبورد واریزیار. این کلید فقط در سرور ذخیره می‌شود و هرگز به مرورگر مشتری فرستاده نمی‌شود.',
+				'description' => __(
+					'کلید vy_live_... تولیدشده در داشبورد واریزیار. این کلید فقط در سرور ذخیره می‌شود و هرگز به مرورگر مشتری فرستاده نمی‌شود.',
+					'varizyar-woocommerce'
+				),
 				'default'     => '',
 			),
 			'webhook_secret' => array(
-				'title'       => 'راز امضای وبهوک (Webhook Secret)',
+				'title'       => __( 'راز امضای وبهوک (Webhook Secret)', 'varizyar-woocommerce' ),
 				'type'        => 'password',
 				'description' => sprintf(
-					'راز whsec_... برای بررسی امضای HMAC-SHA256 وبهوک‌ها. آدرس وبهوک این فروشگاه جهت ثبت در داشبورد واریزیار: <code>%s</code>',
+					/* translators: %s: webhook endpoint URL */
+					__(
+						'راز whsec_... برای بررسی امضای HMAC-SHA256 وبهوک‌ها. آدرس وبهوک این فروشگاه جهت ثبت در داشبورد واریزیار: <code>%s</code>',
+						'varizyar-woocommerce'
+					),
 					esc_html( $webhook_endpoint )
 				),
 				'default'     => '',
@@ -104,6 +136,9 @@ class VarizYar_WC_Gateway extends WC_Payment_Gateway {
 
 	/**
 	 * Check gateway availability on checkout.
+	 *
+	 * @since 1.0.0
+	 * @return bool
 	 */
 	public function is_available(): bool {
 		if ( ! parent::is_available() ) {
@@ -115,13 +150,14 @@ class VarizYar_WC_Gateway extends WC_Payment_Gateway {
 	/**
 	 * Create a VarizYar unique-amount payment and redirect customer to order-pay page (FR-04, FR-26, FR-35).
 	 *
+	 * @since 1.0.0
 	 * @param int $order_id WooCommerce order ID.
 	 * @return array<string,string>
 	 */
 	public function process_payment( $order_id ): array {
-		$order = wc_get_order( $order_id );
-		if ( ! $order ) {
-			wc_add_notice( 'سفارش یافت نشد. لطفاً دوباره تلاش کنید.', 'error' );
+		$order = wc_get_order( absint( $order_id ) );
+		if ( ! $order instanceof WC_Order ) {
+			wc_add_notice( __( 'سفارش یافت نشد. لطفاً دوباره تلاش کنید.', 'varizyar-woocommerce' ), 'error' );
 			return array( 'result' => 'failure' );
 		}
 
@@ -144,6 +180,7 @@ class VarizYar_WC_Gateway extends WC_Payment_Gateway {
 	/**
 	 * Ensure a valid active VarizYar payment exists on this order (handles FR-32 & expired retries).
 	 *
+	 * @since 1.0.0
 	 * @param WC_Order $order WooCommerce order.
 	 * @return array<string,mixed>|WP_Error
 	 */
@@ -158,14 +195,17 @@ class VarizYar_WC_Gateway extends WC_Payment_Gateway {
 		$response = $client->create_payment( $amount_toman, (string) $order->get_id() );
 
 		if ( is_wp_error( $response ) ) {
-			$this->log( sprintf( 'Payment creation failed for order #%d: %s', $order->get_id(), $response->get_error_message() ), 'error' );
+			$this->log(
+				sprintf( 'Payment creation failed for order #%d: %s', $order->get_id(), $response->get_error_message() ),
+				'error'
+			);
 			return $response;
 		}
 
 		$order->update_meta_data( '_varizyar_payment_id', sanitize_text_field( (string) ( $response['id'] ?? '' ) ) );
-		$order->update_meta_data( '_varizyar_base_amount', (int) ( $response['base_amount'] ?? $amount_toman ) );
-		$order->update_meta_data( '_varizyar_unique_amount', (int) ( $response['unique_amount'] ?? 0 ) );
-		$order->update_meta_data( '_varizyar_unique_amount_rial', (int) ( $response['unique_amount_rial'] ?? 0 ) );
+		$order->update_meta_data( '_varizyar_base_amount', (string) (int) ( $response['base_amount'] ?? $amount_toman ) );
+		$order->update_meta_data( '_varizyar_unique_amount', (string) (int) ( $response['unique_amount'] ?? 0 ) );
+		$order->update_meta_data( '_varizyar_unique_amount_rial', (string) (int) ( $response['unique_amount_rial'] ?? 0 ) );
 		$order->update_meta_data( '_varizyar_card_number', sanitize_text_field( (string) ( $response['card_number'] ?? '' ) ) );
 		$order->update_meta_data( '_varizyar_holder_name', sanitize_text_field( (string) ( $response['holder_name'] ?? '' ) ) );
 		$order->update_meta_data( '_varizyar_bank', sanitize_text_field( (string) ( $response['bank'] ?? '' ) ) );
@@ -187,13 +227,35 @@ class VarizYar_WC_Gateway extends WC_Payment_Gateway {
 	}
 
 	/**
+	 * Verify that the current request is authorized to view this order's full card number (NFR-02).
+	 *
+	 * @since 1.0.0
+	 * @param WC_Order $order WooCommerce order.
+	 * @return bool
+	 */
+	private function can_view_order_payment( WC_Order $order ): bool {
+		if ( current_user_can( 'manage_woocommerce' ) ) {
+			return true;
+		}
+
+		$provided_key = isset( $_GET['key'] ) ? sanitize_text_field( wp_unslash( $_GET['key'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( '' !== $provided_key && $order->key_is_valid( $provided_key ) ) {
+			return true;
+		}
+
+		$current_user_id = get_current_user_id();
+		return $current_user_id > 0 && (int) $order->get_user_id() === $current_user_id;
+	}
+
+	/**
 	 * Render payment screen on order-pay page (FR-27, FR-28).
 	 *
+	 * @since 1.0.0
 	 * @param int|string $order_id WooCommerce order ID.
 	 */
 	public function render_receipt_page( $order_id ): void {
 		$order = wc_get_order( absint( $order_id ) );
-		if ( ! $order ) {
+		if ( ! $order instanceof WC_Order ) {
 			return;
 		}
 		if ( $order->has_status( array( 'processing', 'completed' ) ) ) {
@@ -206,11 +268,12 @@ class VarizYar_WC_Gateway extends WC_Payment_Gateway {
 	/**
 	 * Render payment box or confirmed banner on thankyou page.
 	 *
+	 * @since 1.0.0
 	 * @param int|string $order_id WooCommerce order ID.
 	 */
 	public function render_thankyou_page( $order_id ): void {
 		$order = wc_get_order( absint( $order_id ) );
-		if ( ! $order ) {
+		if ( ! $order instanceof WC_Order ) {
 			return;
 		}
 
@@ -224,6 +287,9 @@ class VarizYar_WC_Gateway extends WC_Payment_Gateway {
 
 	/**
 	 * Render confirmed payment status notice for paid orders.
+	 *
+	 * @since 1.0.0
+	 * @param WC_Order $order WooCommerce order.
 	 */
 	private function render_confirmed_banner( WC_Order $order ): void {
 		wp_enqueue_style(
@@ -234,11 +300,12 @@ class VarizYar_WC_Gateway extends WC_Payment_Gateway {
 		);
 		$unique_amount = (int) $order->get_meta( '_varizyar_unique_amount', true );
 		echo '<div class="varizyar-box varizyar-box--confirmed" dir="rtl">';
-		echo '<div class="varizyar-status-pill varizyar-status-pill--ok">پرداخت کارت‌به‌کارت تأیید شد</div>';
+		echo '<div class="varizyar-status-pill varizyar-status-pill--ok">' . esc_html__( 'پرداخت کارت‌به‌کارت تأیید شد', 'varizyar-woocommerce' ) . '</div>';
 		echo '<p class="varizyar-confirmed-text">';
 		echo esc_html(
 			sprintf(
-				'واریز مبلغ %s تومان به صورت خودکار توسط واریزیار تأیید و سفارش شما در حال پردازش است.',
+				/* translators: %s: confirmed unique amount in Toman */
+				__( 'واریز مبلغ %s تومان به صورت خودکار توسط واریزیار تأیید و سفارش شما در حال پردازش است.', 'varizyar-woocommerce' ),
 				VarizYar_Currency::format_persian_number( $unique_amount )
 			)
 		);
@@ -247,14 +314,29 @@ class VarizYar_WC_Gateway extends WC_Payment_Gateway {
 
 	/**
 	 * Render the Persian RTL card-to-card payment instructions with copy & countdown (FR-27, FR-28).
+	 *
+	 * @since 1.0.0
+	 * @param WC_Order $order WooCommerce order.
 	 */
 	private function render_payment_box( WC_Order $order ): void {
-		// If payment expired and user clicked refresh, generate a fresh unique amount per FR-32.
+		if ( ! $this->can_view_order_payment( $order ) ) {
+			echo '<div class="woocommerce-error" dir="rtl">' . esc_html__( 'دسترسی به اطلاعات پرداخت این سفارش مجاز نیست.', 'varizyar-woocommerce' ) . '</div>';
+			return;
+		}
+
 		$payment_id = (string) $order->get_meta( '_varizyar_payment_id', true );
 		$expires_at = (string) $order->get_meta( '_varizyar_expires_at', true );
-		$is_expired = '' !== $expires_at && strtotime( $expires_at ) !== false && strtotime( $expires_at ) <= time();
+		$is_expired = '' !== $expires_at && false !== strtotime( $expires_at ) && strtotime( $expires_at ) <= time();
 
-		if ( '' === $payment_id || ( $is_expired && isset( $_GET['varizyar_renew'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		// Nonce-protected renewal of expired payment (FR-32 + WPCS security).
+		$renew_requested = isset( $_GET['varizyar_renew'], $_GET['varizyar_nonce'] )
+			&& '1' === sanitize_text_field( wp_unslash( $_GET['varizyar_renew'] ) )
+			&& false !== wp_verify_nonce(
+				sanitize_text_field( wp_unslash( $_GET['varizyar_nonce'] ) ),
+				'varizyar_renew_' . $order->get_id()
+			);
+
+		if ( '' === $payment_id || ( $is_expired && $renew_requested ) ) {
 			$created = $this->ensure_varizyar_payment( $order );
 			if ( is_wp_error( $created ) ) {
 				echo '<div class="woocommerce-error" dir="rtl">' . esc_html( $created->get_error_message() ) . '</div>';
@@ -274,6 +356,12 @@ class VarizYar_WC_Gateway extends WC_Payment_Gateway {
 		$expires_at  = (string) $order->get_meta( '_varizyar_expires_at', true );
 		$delta       = max( 0, $unique_amount - $base_amount );
 
+		$renew_url = wp_nonce_url(
+			add_query_arg( 'varizyar_renew', '1', $order->get_checkout_payment_url( true ) ),
+			'varizyar_renew_' . $order->get_id(),
+			'varizyar_nonce'
+		);
+
 		wp_enqueue_style(
 			'varizyar-checkout',
 			VARIZYAR_WC_PLUGIN_URL . 'assets/css/varizyar-checkout.css',
@@ -289,7 +377,7 @@ class VarizYar_WC_Gateway extends WC_Payment_Gateway {
 			true
 		);
 
-		// FR-28: NEVER expose api_key or webhook_secret to customer browser — ONLY order_id + WooCommerce order_key!
+		// FR-28: NEVER expose api_key or webhook_secret to customer browser — ONLY order_id, order_key & WP nonce!
 		wp_localize_script(
 			'varizyar-payment',
 			'VarizYarPaymentConfig',
@@ -297,9 +385,10 @@ class VarizYar_WC_Gateway extends WC_Payment_Gateway {
 				'pollUrl'      => WC()->api_request_url( 'varizyar_status' ),
 				'orderId'      => $order->get_id(),
 				'orderKey'     => $order->get_order_key(),
+				'nonce'        => wp_create_nonce( 'varizyar_status_' . $order->get_id() ),
 				'expiresAt'    => $expires_at,
 				'returnUrl'    => $order->get_checkout_order_received_url(),
-				'renewUrl'     => add_query_arg( 'varizyar_renew', '1', $order->get_checkout_payment_url( true ) ),
+				'renewUrl'     => $renew_url,
 				'pollInterval' => 3000,
 			)
 		);
@@ -312,56 +401,75 @@ class VarizYar_WC_Gateway extends WC_Payment_Gateway {
 		<div class="varizyar-box" id="varizyar-payment-box" dir="rtl">
 			<div class="varizyar-header">
 				<div>
-					<h3 class="varizyar-title">پرداخت کارت‌به‌کارت خودکار (واریزیار)</h3>
-					<p class="varizyar-subtitle">بدون نیاز به ارسال رسید — تأیید خودکار زیر ۵ ثانیه پس از واریز</p>
+					<h3 class="varizyar-title"><?php echo esc_html__( 'پرداخت کارت‌به‌کارت خودکار (واریزیار)', 'varizyar-woocommerce' ); ?></h3>
+					<p class="varizyar-subtitle"><?php echo esc_html__( 'بدون نیاز به ارسال رسید — تأیید خودکار زیر ۵ ثانیه پس از واریز', 'varizyar-woocommerce' ); ?></p>
 				</div>
 				<div class="varizyar-timer-badge" aria-live="polite">
-					<span class="varizyar-timer-label">مهلت واریز:</span>
+					<span class="varizyar-timer-label"><?php echo esc_html__( 'مهلت واریز:', 'varizyar-woocommerce' ); ?></span>
 					<strong id="varizyar-countdown" class="varizyar-timer-value" dir="ltr">--:--</strong>
 				</div>
 			</div>
 
 			<div class="varizyar-alert" role="note">
-				<strong>نکته مهم:</strong> لطفاً <u>دقیقاً</u> مبلغ یکتای زیر (شامل +<?php echo esc_html( $formatted_delta ); ?> تومان کد شناسایی سفارش) را واریز کنید تا سیستم سفارش شما را خودکار تأیید کند.
+				<strong><?php echo esc_html__( 'نکته مهم:', 'varizyar-woocommerce' ); ?></strong>
+				<?php
+				echo esc_html(
+					sprintf(
+						/* translators: %s: unique amount delta in Toman */
+						__( 'لطفاً دقیقاً مبلغ یکتای زیر (شامل +%s تومان کد شناسایی سفارش) را واریز کنید تا سیستم سفارش شما را خودکار تأیید کند.', 'varizyar-woocommerce' ),
+						$formatted_delta
+					)
+				);
+				?>
 			</div>
 
 			<div class="varizyar-grid">
 				<div class="varizyar-field varizyar-field--highlight">
-					<span class="varizyar-label">مبلغ دقیق قابل واریز (تومان)</span>
+					<span class="varizyar-label"><?php echo esc_html__( 'مبلغ دقیق قابل واریز (تومان)', 'varizyar-woocommerce' ); ?></span>
 					<div class="varizyar-value-row">
-						<span class="varizyar-amount-main"><?php echo esc_html( $formatted_toman ); ?> <small>تومان</small></span>
-						<button type="button" class="varizyar-copy-btn" data-copy="<?php echo esc_attr( (string) $unique_amount ); ?>">کپی تومان</button>
+						<span class="varizyar-amount-main"><?php echo esc_html( $formatted_toman ); ?> <small><?php echo esc_html__( 'تومان', 'varizyar-woocommerce' ); ?></small></span>
+						<button type="button" class="varizyar-copy-btn" data-copy="<?php echo esc_attr( (string) $unique_amount ); ?>"><?php echo esc_html__( 'کپی تومان', 'varizyar-woocommerce' ); ?></button>
 					</div>
 				</div>
 
 				<div class="varizyar-field">
-					<span class="varizyar-label">معادل به ریال (برای همراه بانک / آپ / کارتخوان)</span>
+					<span class="varizyar-label"><?php echo esc_html__( 'معادل به ریال (برای همراه بانک / آپ / کارتخوان)', 'varizyar-woocommerce' ); ?></span>
 					<div class="varizyar-value-row">
-						<span class="varizyar-amount-sub"><?php echo esc_html( $formatted_rial ); ?> <small>ریال</small></span>
-						<button type="button" class="varizyar-copy-btn" data-copy="<?php echo esc_attr( (string) $unique_rial ); ?>">کپی ریال</button>
+						<span class="varizyar-amount-sub"><?php echo esc_html( $formatted_rial ); ?> <small><?php echo esc_html__( 'ریال', 'varizyar-woocommerce' ); ?></small></span>
+						<button type="button" class="varizyar-copy-btn" data-copy="<?php echo esc_attr( (string) $unique_rial ); ?>"><?php echo esc_html__( 'کپی ریال', 'varizyar-woocommerce' ); ?></button>
 					</div>
 				</div>
 
 				<div class="varizyar-field varizyar-field--full">
-					<span class="varizyar-label">شماره کارت مقصد (بانک <?php echo esc_html( $bank_name ); ?>)</span>
+					<span class="varizyar-label">
+						<?php
+						echo esc_html(
+							sprintf(
+								/* translators: %s: destination bank name */
+								__( 'شماره کارت مقصد (بانک %s)', 'varizyar-woocommerce' ),
+								$bank_name
+							)
+						);
+						?>
+					</span>
 					<div class="varizyar-value-row">
 						<span class="varizyar-card-number" dir="ltr"><?php echo esc_html( $grouped_card ); ?></span>
-						<button type="button" class="varizyar-copy-btn" data-copy="<?php echo esc_attr( $card_number ); ?>">کپی شماره کارت</button>
+						<button type="button" class="varizyar-copy-btn" data-copy="<?php echo esc_attr( $card_number ); ?>"><?php echo esc_html__( 'کپی شماره کارت', 'varizyar-woocommerce' ); ?></button>
 					</div>
 					<div class="varizyar-holder">
-						به نام: <strong><?php echo esc_html( $holder_name ); ?></strong>
+						<?php echo esc_html__( 'به نام:', 'varizyar-woocommerce' ); ?> <strong><?php echo esc_html( $holder_name ); ?></strong>
 					</div>
 				</div>
 			</div>
 
 			<div id="varizyar-status-banner" class="varizyar-status-banner varizyar-status-banner--pending" role="status" aria-live="polite">
 				<span class="varizyar-spinner" aria-hidden="true"></span>
-				<span id="varizyar-status-text">در انتظار دریافت پیامک واریز از بانک... این صفحه به صورت خودکار بروزرسانی می‌شود.</span>
+				<span id="varizyar-status-text"><?php echo esc_html__( 'در انتظار دریافت پیامک واریز از بانک... این صفحه به صورت خودکار بروزرسانی می‌شود.', 'varizyar-woocommerce' ); ?></span>
 			</div>
 
 			<div id="varizyar-expired-actions" class="varizyar-expired-actions" hidden>
-				<a href="<?php echo esc_url( add_query_arg( 'varizyar_renew', '1', $order->get_checkout_payment_url( true ) ) ); ?>" class="varizyar-renew-btn">
-					دریافت مبلغ یکتای جدید برای این سفارش
+				<a href="<?php echo esc_url( $renew_url ); ?>" class="varizyar-renew-btn">
+					<?php echo esc_html__( 'دریافت مبلغ یکتای جدید برای این سفارش', 'varizyar-woocommerce' ); ?>
 				</a>
 			</div>
 		</div>
@@ -369,21 +477,28 @@ class VarizYar_WC_Gateway extends WC_Payment_Gateway {
 	}
 
 	/**
-	 * Server-side status polling endpoint called by customer browser with order_id + order_key (FR-28).
+	 * Server-side status polling endpoint called by customer browser with order_id, order_key & nonce (FR-28).
+	 *
+	 * @since 1.0.0
 	 */
 	public function handle_status_poll(): void {
 		nocache_headers();
 
-		$order_id  = isset( $_GET['order_id'] ) ? absint( $_GET['order_id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$order_key = isset( $_GET['key'] ) ? sanitize_text_field( wp_unslash( $_GET['key'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$order_id  = isset( $_GET['order_id'] ) ? absint( $_GET['order_id'] ) : 0;
+		$order_key = isset( $_GET['key'] ) ? sanitize_text_field( wp_unslash( $_GET['key'] ) ) : '';
+		$nonce     = isset( $_GET['nonce'] ) ? sanitize_text_field( wp_unslash( $_GET['nonce'] ) ) : '';
 
-		if ( $order_id <= 0 || '' === $order_key ) {
-			wp_send_json_error( array( 'message' => 'پارامترهای سفارش نامعتبر است.' ), 400 );
+		if ( $order_id <= 0 || '' === $order_key || '' === $nonce ) {
+			wp_send_json_error( array( 'message' => __( 'پارامترهای سفارش نامعتبر است.', 'varizyar-woocommerce' ) ), 400 );
+		}
+
+		if ( false === wp_verify_nonce( $nonce, 'varizyar_status_' . $order_id ) ) {
+			wp_send_json_error( array( 'message' => __( 'توکن امنیتی نامعتبر است؛ صفحه را رفرش کنید.', 'varizyar-woocommerce' ) ), 403 );
 		}
 
 		$order = wc_get_order( $order_id );
-		if ( ! $order || ! $order->key_is_valid( $order_key ) ) {
-			wp_send_json_error( array( 'message' => 'دسترسی به این سفارش مجاز نیست.' ), 403 );
+		if ( ! $order instanceof WC_Order || ! $order->key_is_valid( $order_key ) ) {
+			wp_send_json_error( array( 'message' => __( 'دسترسی به این سفارش مجاز نیست.', 'varizyar-woocommerce' ) ), 403 );
 		}
 
 		if ( $order->has_status( array( 'processing', 'completed' ) ) ) {
@@ -408,7 +523,7 @@ class VarizYar_WC_Gateway extends WC_Payment_Gateway {
 			}
 		}
 
-		if ( 'pending' === $status && '' !== $expires_at && strtotime( $expires_at ) !== false && strtotime( $expires_at ) <= time() ) {
+		if ( 'pending' === $status && '' !== $expires_at && false !== strtotime( $expires_at ) && strtotime( $expires_at ) <= time() ) {
 			$status = 'expired';
 		}
 
@@ -424,6 +539,8 @@ class VarizYar_WC_Gateway extends WC_Payment_Gateway {
 
 	/**
 	 * Receive and verify HMAC-SHA256 signed confirmation webhook from VarizYar (FR-29).
+	 *
+	 * @since 1.0.0
 	 */
 	public function handle_webhook(): void {
 		nocache_headers();
@@ -432,12 +549,15 @@ class VarizYar_WC_Gateway extends WC_Payment_Gateway {
 		$signature = isset( $_SERVER['HTTP_X_VARIZYAR_SIGNATURE'] )
 			? sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_VARIZYAR_SIGNATURE'] ) )
 			: '';
+		$timestamp = isset( $_SERVER['HTTP_X_VARIZYAR_TIMESTAMP'] )
+			? sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_VARIZYAR_TIMESTAMP'] ) )
+			: null;
 
 		$order_loader = static function ( string $order_ref, string $payment_id ) {
 			$order_id = absint( $order_ref );
 			if ( $order_id > 0 ) {
 				$order = wc_get_order( $order_id );
-				if ( $order ) {
+				if ( $order instanceof WC_Order ) {
 					return $order;
 				}
 			}
@@ -457,7 +577,8 @@ class VarizYar_WC_Gateway extends WC_Payment_Gateway {
 			$raw_body,
 			$signature,
 			$this->webhook_secret,
-			$order_loader
+			$order_loader,
+			$timestamp
 		);
 
 		$this->log(
@@ -477,6 +598,10 @@ class VarizYar_WC_Gateway extends WC_Payment_Gateway {
 
 	/**
 	 * Write masked diagnostic logs via WooCommerce logger (NFR-02).
+	 *
+	 * @since 1.0.0
+	 * @param string $message Log text (must not contain unmasked PAN or secrets).
+	 * @param string $level   WC logger level.
 	 */
 	private function log( string $message, string $level = 'info' ): void {
 		if ( function_exists( 'wc_get_logger' ) ) {
