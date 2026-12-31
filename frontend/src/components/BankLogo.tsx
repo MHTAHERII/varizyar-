@@ -37,9 +37,14 @@ const logos: Record<string, string> = {
   "بلوبانک": "blu-bank",
 };
 
-export function bankLogoUrl(bank: string) {
+export function bankKey(bank: string) {
   const name = bank.trim().replace(/^بانک\s+/, "").replace(/ي/g, "ی").replace(/ك/g, "ک");
-  return Object.hasOwn(logos, name) ? `/banks/${logos[name]}.svg` : undefined;
+  return Object.hasOwn(logos, name) ? logos[name] : undefined;
+}
+
+export function bankLogoUrl(bank: string) {
+  const key = bankKey(bank);
+  return key ? `/banks/${key}.svg` : undefined;
 }
 
 export function BankLogo({ bank, size = 22 }: { bank: string; size?: number }) {

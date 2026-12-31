@@ -1,5 +1,6 @@
 "use client";
 
+import { BankCardFace } from "@/components/BankCardFace";
 import { BankLogo } from "@/components/BankLogo";
 import { CardSelect } from "@/components/CardSelect";
 import {
@@ -29,7 +30,6 @@ import { Modal } from "@/components/Modal";
 import { detectBank } from "@/lib/card";
 import { api, ApiError } from "@/lib/api";
 import {
-  formatCardNumberGrouped,
   formatJalaliShort,
   formatNumberFa,
   toAsciiDigits,
@@ -328,78 +328,59 @@ export default function SettingsPage() {
               </div>
             </div>
 
-            <div className="mb-6 grid gap-3 sm:grid-cols-2">
+            <div className="mb-6 grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] items-start gap-5">
               {cards.map((card) => {
                 const fullNum = revealedCards[card.id];
                 return (
-                  <div
-                    key={card.id}
-                    className="destination-card rounded-2xl border border-brand-200 p-4"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <div className="flex items-center gap-2 text-sm font-bold text-slate-900"><BankLogo bank={card.bank} size={28} /> بانک {card.bank}</div>
-                        <div className="mt-0.5 text-xs text-slate-600">{card.holder_name}</div>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-1">
-                        <button
-                          type="button"
-                          aria-label="ویرایش کارت"
-                          onClick={() => {
-                            setCardEditError(null);
-                            setEditingCard(card);
-                          }}
-                          className="grid size-11 place-items-center rounded-lg border border-slate-200 bg-white text-brand-700 hover:bg-brand-50"
-                        >
-                          <Pencil className="size-4" aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void toggleRevealCard(card.id)}
-                          aria-label={fullNum ? "مخفی کردن شماره کارت" : "نمایش شماره کامل کارت"}
-                          className="grid size-11 place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
-                        >
-                          {fullNum ? (
-                            <EyeOff className="h-4 w-4" aria-hidden="true" />
-                          ) : (
-                            <Eye className="h-4 w-4" aria-hidden="true" />
-                          )}
-                        </button>
-                        <button
-                          type="button"
-                          aria-label="حذف کارت"
-                          onClick={() =>
-                            setConfirmAction({
-                              title: <>حذف کارت <bdi dir="ltr" className="inline-block font-mono">****{card.last4}</bdi></>,
-                              description:
-                                "اگر این کارت به فروشگاهی متصل نباشد برای همیشه حذف می‌شود.",
-                              confirmLabel: "حذف کارت",
-                              run: async () => {
-                                await api.deleteCard(card.id);
-                                setNotice("کارت با موفقیت حذف شد.");
-                                await loadAll();
-                              },
-                            })
-                          }
-                          className="grid size-11 place-items-center rounded-lg border border-rose-200 bg-white text-rose-700 hover:bg-rose-50"
-                        >
-                          <Trash2 className="h-4 w-4" aria-hidden="true" />
-                        </button>
-                      </div>
-                    </div>
-
-                    <div
-                      dir="ltr"
-                      className="tabular-fa mt-3 inline-block max-w-full break-all font-mono text-base font-bold tracking-wider text-slate-800"
+                  <article key={card.id} className="destination-card">
+                    <BankCardFace card={card} number={fullNum} />
+                    <div className="bank-actions">
+                    <button
+                      type="button"
+                      aria-label="ویرایش کارت"
+                      onClick={() => {
+                        setCardEditError(null);
+                        setEditingCard(card);
+                      }}
+                      className="hover:bg-slate-50 hover:text-brand-800"
                     >
-                      {fullNum ? formatCardNumberGrouped(fullNum) : card.masked_card_number}
+                      <Pencil className="size-4" aria-hidden="true" /> ویرایش
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void toggleRevealCard(card.id)}
+                      aria-label={fullNum ? "مخفی کردن شماره کارت" : "نمایش شماره کامل کارت"}
+                      className="hover:bg-slate-50 hover:text-brand-800"
+                    >
+                      {fullNum ? (
+                        <EyeOff className="h-4 w-4" aria-hidden="true" />
+                      ) : (
+                        <Eye className="h-4 w-4" aria-hidden="true" />
+                      )}
+                      {fullNum ? "پنهان" : "نمایش"}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="حذف کارت"
+                      onClick={() =>
+                        setConfirmAction({
+                          title: <>حذف کارت <bdi dir="ltr" className="inline-block font-mono">****{card.last4}</bdi></>,
+                          description:
+                            "اگر این کارت به فروشگاهی متصل نباشد برای همیشه حذف می‌شود.",
+                          confirmLabel: "حذف کارت",
+                          run: async () => {
+                            await api.deleteCard(card.id);
+                            setNotice("کارت با موفقیت حذف شد.");
+                            await loadAll();
+                          },
+                        })
+                      }
+                      className="text-rose-700 hover:bg-rose-50"
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden="true" /> حذف
+                    </button>
                     </div>
-                    {card.account_last4 && (
-                      <div className="mt-2 text-xs text-slate-600">
-                        حساب متصل <bdi dir="ltr" className="inline-block font-mono">****{card.account_last4}</bdi>
-                      </div>
-                    )}
-                  </div>
+                  </article>
                 );
               })}
             </div>
