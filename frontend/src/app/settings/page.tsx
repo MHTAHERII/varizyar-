@@ -7,6 +7,7 @@ import {
   Eye,
   EyeOff,
   KeyRound,
+  Landmark,
   LockKeyhole,
   MessageSquare,
   Pencil,
@@ -24,6 +25,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { CardArt } from "@/components/CardArt";
 import { DashboardShell } from "@/components/DashboardShell";
 import { Modal } from "@/components/Modal";
+import { detectBank } from "@/lib/card";
 import { api, ApiError } from "@/lib/api";
 import {
   formatCardNumberGrouped,
@@ -52,8 +54,11 @@ export default function SettingsPage() {
   // Add card form
   const [cardNumber, setCardNumber] = useState("");
   const [holderName, setHolderName] = useState("");
-  const [bankName, setBankName] = useState("");
-  const [accountLast4, setAccountLast4] = useState("");
+  const digits = toAsciiDigits(cardNumber).replace(/[\s-]/g, "");
+  const bank = detectBank(digits);
+  const numberError = /\D/.test(digits) || digits.length > 16
+    ? "شماره کارت باید ۱۶ رقم باشد."
+    : digits.length >= 6 && !bank ? "بانک شناسایی نشد. شماره کارت را بررسی کنید." : "";
   const [savingCard, setSavingCard] = useState(false);
 
   const [editingCard, setEditingCard] = useState<CardSummary | null>(null);
@@ -133,20 +138,14 @@ export default function SettingsPage() {
 
   async function handleAddCard(e: FormEvent) {
     e.preventDefault();
+    if (savingCard || numberError || digits.length !== 16 || holderName.trim().length < 2) return;
     setSavingCard(true);
     setError(null);
     setNotice(null);
     try {
-      await api.createCard({
-        card_number: toAsciiDigits(cardNumber),
-        holder_name: holderName,
-        bank: bankName.trim() || null,
-        account_last4: accountLast4.trim() ? toAsciiDigits(accountLast4.trim()) : null,
-      });
+      await api.createCard({ card_number: digits, holder_name: holderName.trim() });
       setCardNumber("");
       setHolderName("");
-      setBankName("");
-      setAccountLast4("");
       setNotice("کارت مقصد با اعتبارسنجی Luhn و رمزنگاری با موفقیت ثبت شد.");
       await loadAll();
     } catch (err) {
@@ -161,15 +160,8 @@ export default function SettingsPage() {
     if (!editingCard || updatingCard) return;
     const form = new FormData(event.currentTarget);
     const holderName = String(form.get("holder_name")).trim();
-    const bank = String(form.get("bank")).trim();
-    const last4 = toAsciiDigits(String(form.get("account_last4")).trim());
-
-    if (holderName.length < 2 || bank.length < 2) {
-      setCardEditError("نام صاحب کارت و نام بانک باید دست‌کم دو کاراکتر داشته باشند.");
-      return;
-    }
-    if (last4 && !/^\d{4}$/.test(last4)) {
-      setCardEditError("چهار رقم آخر حساب را وارد کنید یا این فیلد را خالی بگذارید.");
+    if (holderName.length < 2) {
+      setCardEditError("نام صاحب کارت باید دست‌کم دو کاراکتر داشته باشد.");
       return;
     }
 
@@ -177,17 +169,10 @@ export default function SettingsPage() {
     setCardEditError(null);
     setNotice(null);
     try {
-      const updated = await api.updateCard(editingCard.id, {
-        holder_name: holderName,
-        bank,
-        account_last4: last4 || null,
-      });
-      setCards((current) => current.map((card) => card.id === updated.id ? {
-        ...card,
-        holder_name: updated.holder_name,
-        bank: updated.bank,
-        account_last4: updated.account_last4,
-      } : card));
+      const updated = await api.updateCard(editingCard.id, { holder_name: holderName });
+      setCards((current) => current.map((card) => card.id === updated.id
+        ? { ...card, holder_name: updated.holder_name }
+        : card));
       setEditingCard(null);
       setNotice("اطلاعات کارت به‌روزرسانی شد.");
     } catch (err) {
@@ -408,12 +393,11 @@ export default function SettingsPage() {
                     >
                       {fullNum ? formatCardNumberGrouped(fullNum) : card.masked_card_number}
                     </div>
-                    <div className="mt-2 text-xs text-slate-500">
-                      ۴ رقم آخر حساب متصل:{" "}
-                      <span dir={card.account_last4 ? "ltr" : undefined} className="tabular-fa inline-block font-semibold text-slate-700">
-                        {card.account_last4 || "ثبت نشده"}
-                      </span>
-                    </div>
+                    {card.account_last4 && (
+                      <div className="mt-2 text-xs text-slate-600">
+                        حساب متصل <bdi dir="ltr" className="inline-block font-mono">****{card.account_last4}</bdi>
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -421,42 +405,56 @@ export default function SettingsPage() {
 
             <form
               onSubmit={handleAddCard}
-              className="grid gap-3 rounded-xl border border-slate-200/80 bg-slate-50/40 p-4 sm:grid-cols-2 lg:grid-cols-3"
+              className="grid gap-4 rounded-2xl border border-brand-200 bg-brand-50/50 p-4 sm:grid-cols-2"
             >
-              <input
-                type="text"
-                dir="ltr"
-                required
-                placeholder="شماره کارت ۱۶ رقمی"
-                value={cardNumber}
-                onChange={(e) => setCardNumber(e.target.value)}
-                className="input-field font-mono text-left"
-              />
-              <input
-                type="text"
-                required
-                placeholder="نام صاحب کارت"
-                value={holderName}
-                onChange={(e) => setHolderName(e.target.value)}
-                className="input-field"
-              />
-              <input
-                type="text"
-                dir="ltr"
-                maxLength={4}
-                placeholder="۴ رقم آخر حساب متصل (اختیاری)"
-                value={accountLast4}
-                onChange={(e) => setAccountLast4(e.target.value)}
-                className="input-field font-mono text-left"
-              />
-              <input
-                type="text"
-                placeholder="نام بانک (اختیاری — تشخیص خودکار از BIN کارت)"
-                value={bankName}
-                onChange={(e) => setBankName(e.target.value)}
-                className="input-field sm:col-span-2"
-              />
-              <button type="submit" disabled={savingCard} className="btn-primary">
+              <div className="min-w-0">
+                <label htmlFor="card-number" className="text-sm font-semibold text-slate-800">شماره کارت (۱۶ رقم)</label>
+                <input
+                  id="card-number"
+                  dir="ltr"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  required
+                  disabled={savingCard}
+                  placeholder="0000 0000 0000 0000"
+                  value={cardNumber}
+                  onChange={(e) => setCardNumber(toAsciiDigits(e.target.value))}
+                  aria-describedby="bank-preview"
+                  aria-invalid={Boolean(numberError)}
+                  className="input-field mt-1.5 text-left font-mono tracking-wider"
+                />
+                <div id="bank-preview" aria-live="polite" className="mt-2 text-xs">
+                  {numberError ? (
+                    <span className="text-rose-800">{numberError}</span>
+                  ) : bank ? (
+                    <span className="inline-flex items-center gap-2 rounded-xl border border-brand-200 bg-white px-3 py-1.5 font-bold text-brand-800">
+                      <Landmark className="size-4" aria-hidden="true" />
+                      بانک {bank}
+                      {digits.length === 16 && <bdi dir="ltr" className="inline-block font-mono">****{digits.slice(-4)}</bdi>}
+                    </span>
+                  ) : (
+                    <span className="text-slate-600">با وارد کردن ۶ رقم اول، نام بانک نمایش داده می‌شود.</span>
+                  )}
+                </div>
+              </div>
+              <label className="min-w-0 text-sm font-semibold text-slate-800">
+                نام صاحب کارت
+                <input
+                  required
+                  minLength={2}
+                  maxLength={120}
+                  disabled={savingCard}
+                  placeholder="مثلاً علی محمدی"
+                  value={holderName}
+                  onChange={(e) => setHolderName(e.target.value)}
+                  className="input-field mt-1.5 font-normal"
+                />
+              </label>
+              <button
+                type="submit"
+                disabled={savingCard || Boolean(numberError) || digits.length !== 16 || holderName.trim().length < 2}
+                className="btn-primary sm:col-span-2 sm:justify-self-start"
+              >
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 <span>{savingCard ? "در حال ثبت..." : "افزودن کارت مقصد"}</span>
               </button>
@@ -615,7 +613,7 @@ export default function SettingsPage() {
                 </option>
                 {cards.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {`بانک ${c.bank} — ${c.last4}`}
+                    بانک {c.bank} {"\u2066"}(****{c.last4}){"\u2069"}
                   </option>
                 ))}
               </select>
@@ -744,21 +742,13 @@ export default function SettingsPage() {
         {editingCard && (
           <form onSubmit={handleUpdateCard} className="space-y-4">
             <p className="text-sm text-slate-600">
-              کارت <bdi dir="ltr" className="inline-block font-mono">{editingCard.masked_card_number}</bdi>
+              بانک {editingCard.bank} · کارت <bdi dir="ltr" className="inline-block font-mono">{editingCard.masked_card_number}</bdi>
             </p>
             {cardEditError && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-800">{cardEditError}</p>}
             <fieldset disabled={updatingCard} className="space-y-4">
               <label className="block text-sm font-semibold text-slate-700">
                 نام صاحب کارت
                 <input name="holder_name" defaultValue={editingCard.holder_name} required minLength={2} maxLength={120} className="input-field mt-1.5" />
-              </label>
-              <label className="block text-sm font-semibold text-slate-700">
-                نام بانک
-                <input name="bank" defaultValue={editingCard.bank} required minLength={2} maxLength={64} className="input-field mt-1.5" />
-              </label>
-              <label className="block text-sm font-semibold text-slate-700">
-                چهار رقم آخر حساب (اختیاری)
-                <input name="account_last4" defaultValue={editingCard.account_last4 ?? ""} inputMode="numeric" dir="ltr" maxLength={4} className="input-field mt-1.5 text-left font-mono" />
               </label>
               <div className="flex flex-wrap justify-end gap-2.5">
                 <button type="button" onClick={() => setEditingCard(null)} className="btn-secondary">انصراف</button>
