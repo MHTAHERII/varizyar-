@@ -566,6 +566,26 @@ export default function SettingsPage() {
                           <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>بازتولید راز وبهوک</span>
                         </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setConfirmAction({
+                              title: `حذف فروشگاه «${store.name}»`,
+                              description:
+                                "اگر برای این فروشگاه سابقه پرداخت ثبت نشده باشد، فروشگاه و کلیدهای آن برای همیشه حذف می‌شوند.",
+                              confirmLabel: "حذف فروشگاه",
+                              run: async () => {
+                                await api.deleteStore(store.id);
+                                setNotice(`فروشگاه «${store.name}» با موفقیت حذف شد.`);
+                                await loadAll();
+                              },
+                            })
+                          }
+                          className="btn-danger px-3 py-1.5 text-xs"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>حذف فروشگاه</span>
+                        </button>
                       </div>
                     </div>
                   </div>

@@ -86,3 +86,45 @@ def test_store_lifecycle_secrets_and_regeneration(client: TestClient, db_session
     )
     assert regen_secret.status_code == 200
     assert regen_secret.json()["webhook_secret"] != raw_webhook_secret
+
+
+def test_delete_store_allows_empty_and_blocks_store_with_payments(client: TestClient):
+    headers_a, _ = register_and_get_headers(client, "09123331111")
+    headers_b, _ = register_and_get_headers(client, "09123332222")
+
+    card_id = client.post(
+        "/api/v1/cards",
+        headers=headers_a,
+        json={"card_number": VALID_MELLI_CARD, "holder_name": "فروشنده الف"},
+    ).json()["id"]
+
+    empty_store = client.post(
+        "/api/v1/stores",
+        headers=headers_a,
+        json={"name": "فروشگاه آزمایشی", "card_id": card_id},
+    ).json()
+
+    # Seller B cannot delete Seller A's store (IDOR protection)
+    empty_id = empty_store["id"]
+    assert client.delete(f"/api/v1/stores/{empty_id}", headers=headers_b).status_code == 404
+
+    # Empty store deletes cleanly (204)
+    assert client.delete(f"/api/v1/stores/{empty_id}", headers=headers_a).status_code == 204
+    assert client.get(f"/api/v1/stores/{empty_id}", headers=headers_a).status_code == 404
+
+    # Store with an existing payment cannot be deleted (409) to preserve audit history
+    active_store = client.post(
+        "/api/v1/stores",
+        headers=headers_a,
+        json={"name": "فروشگاه فعال", "card_id": card_id},
+    ).json()
+    pay_resp = client.post(
+        "/api/v1/payments",
+        headers={"X-API-Key": active_store["api_key"]},
+        json={"amount": 100_000, "order_ref": "STORE-DEL-1"},
+    )
+    assert pay_resp.status_code == 201
+
+    del_active = client.delete(f"/api/v1/stores/{active_store['id']}", headers=headers_a)
+    assert del_active.status_code == 409
+    assert client.get(f"/api/v1/stores/{active_store['id']}", headers=headers_a).status_code == 200

@@ -232,6 +232,9 @@ export const api = {
       { method: "POST" }
     );
   },
+  deleteStore(storeId: string) {
+    return request<void>(`/api/v1/stores/${storeId}`, { method: "DELETE" });
+  },
 
   // Device Tokens
   listDeviceTokens() {

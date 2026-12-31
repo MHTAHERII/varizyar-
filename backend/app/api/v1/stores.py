@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -10,7 +10,7 @@ from app.core.security import (
     generate_webhook_secret,
 )
 from app.db.session import get_db
-from app.models import Card, Seller, Store
+from app.models import Card, Payment, Seller, Store
 from app.schemas.store import (
     ApiKeyRegeneratedResponse,
     StoreCreatedResponse,
@@ -190,3 +190,24 @@ def regenerate_webhook_secret(
         webhook_secret=raw_secret,
         webhook_secret_masked=_mask_webhook_secret(raw_secret),
     )
+
+
+@router.delete("/{store_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_store(
+    store_id: str,
+    current_seller: Seller = Depends(get_current_seller),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Delete a store owned by the seller when it has no payment history."""
+    store = _get_owned_store(db, current_seller.id, store_id)
+
+    has_payments = db.scalar(select(Payment.id).where(Payment.store_id == store.id).limit(1))
+    if has_payments is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="برای این فروشگاه سابقه پرداخت ثبت شده و قابل حذف نیست",
+        )
+
+    db.delete(store)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
