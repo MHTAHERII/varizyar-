@@ -1,7 +1,7 @@
 import {
   ArrowDown, ArrowLeft, ArrowUpLeft, Banknote, Check, CircleAlert, Clock3, Code2,
   FlaskConical, GitFork, Hash, Inbox, Landmark, LockKeyhole, MessageSquare, ReceiptText,
-  ScanLine, ShieldCheck, ShoppingBag, Webhook,
+  Fingerprint, Coins, Search, RefreshCw, Play, Sparkle, ShieldCheck, ShoppingBag, Webhook,
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -54,12 +54,12 @@ const steps = [
 ];
 
 const features = [
-  { icon: ScanLine, title: "یک مبلغ یکتا برای هر سفارش", text: <>قید <code dir="ltr" className="landing-ltr break-all text-xs">UNIQUE(card_id, unique_amount)</code> از تداخل بین فروشگاه‌های متصل به یک کارت جلوگیری می‌کند. مبلغ پس از انقضا تا ۲۴ ساعت رزرو می‌ماند.</>, wide: true },
-  { icon: Landmark, title: "پشتیبانی از ۸ بانک ایرانی", text: <>نرمال‌سازی رقم‌های فارسی و عربی و تفسیر تاریخ شمسی با منطقه زمانی <Ltr>Asia/Tehran</Ltr>.</>, wide: true, banks: true },
-  { icon: Clock3, title: "پیامک دیررس تا ۲۴ ساعت", text: "واریز در مهلت سفارش، با زمان خوانا، تا ۲۴ ساعت پس از انقضا قابل تطبیق است." },
-  { icon: Inbox, title: "صف بررسی دستی", text: "مبلغ اشتباه، زمان ناخوانا یا چند نامزد به صف می‌رود تا فروشنده آن را تخصیص دهد یا رد کند." },
-  { icon: Webhook, title: "وبهوک با پنج تلاش مجدد", text: <>امضای <Ltr>HMAC-SHA256</Ltr> و تکرار خودکار بعد از ۱، ۵، ۱۵، ۳۰ و ۶۰ دقیقه در صورت تحویل ناموفق.</> },
-  { icon: FlaskConical, title: "شبیه‌ساز حساب دمو", text: "مسیر پیامک، تطبیق و بررسی دستی را با داده آزمایشی و بدون تراکنش بانکی اجرا کنید." },
+  { icon: Fingerprint, badge: Check, theme: "unique", title: "یک مبلغ یکتا برای هر سفارش", text: <>قید <code dir="ltr" className="landing-ltr break-all text-xs">UNIQUE(card_id, unique_amount)</code> از تداخل بین فروشگاه‌های متصل به یک کارت جلوگیری می‌کند. مبلغ پس از انقضا تا ۲۴ ساعت رزرو می‌ماند.</>, wide: true },
+  { icon: Landmark, badge: Coins, theme: "banks", title: "پشتیبانی از ۸ بانک ایرانی", text: <>نرمال‌سازی رقم‌های فارسی و عربی و تفسیر تاریخ شمسی با منطقه زمانی <Ltr>Asia/Tehran</Ltr>.</>, wide: true, banks: true },
+  { icon: MessageSquare, badge: Clock3, theme: "sms", title: "پیامک دیررس تا ۲۴ ساعت", text: "واریز در مهلت سفارش، با زمان خوانا، تا ۲۴ ساعت پس از انقضا قابل تطبیق است." },
+  { icon: Inbox, badge: Search, theme: "review", title: "صف بررسی دستی", text: "مبلغ اشتباه، زمان ناخوانا یا چند نامزد به صف می‌رود تا فروشنده آن را تخصیص دهد یا رد کند." },
+  { icon: Webhook, badge: RefreshCw, theme: "retry", title: "وبهوک با پنج تلاش مجدد", text: <>امضای <Ltr>HMAC-SHA256</Ltr> و تکرار خودکار بعد از ۱، ۵، ۱۵، ۳۰ و ۶۰ دقیقه در صورت تحویل ناموفق.</> },
+  { icon: FlaskConical, badge: Play, theme: "demo", title: "شبیه‌ساز حساب دمو", text: "مسیر پیامک، تطبیق و بررسی دستی را با داده آزمایشی و بدون تراکنش بانکی اجرا کنید." },
 ];
 
 const security = [
@@ -141,12 +141,29 @@ export default function LandingPage() {
         <section id="features" className="landing-wrap landing-section">
           <SectionTitle title="امکانات فنی" />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {features.map(({ icon: Icon, title, text, wide, banks: showBanks }) => (
-              <article key={title} className={`min-w-0 rounded-2xl border p-5 sm:p-6 ${wide ? "border-brand-200 bg-brand-50 sm:col-span-2" : "border-slate-200 bg-slate-50"}`}>
-                <span className="landing-icon"><Icon className="size-5" aria-hidden="true" /></span>
-                <h3 className="mt-4 text-base font-extrabold">{title}</h3>
-                <p className="mt-2 text-sm leading-7 text-slate-700">{text}</p>
-                {showBanks && <ul aria-label="بانک‌های پشتیبانی‌شده" className="mt-4 flex flex-wrap gap-2">{banks.map((bank) => <li key={bank} className="rounded-lg border border-brand-200 bg-white px-2.5 py-1 text-xs font-bold text-brand-900">{bank}</li>)}</ul>}
+            {features.map(({ icon: Icon, badge: Badge, theme, title, text, wide, banks: showBanks }) => (
+              <article key={theme} className={`feature-card feature-${theme} ${wide ? "feature-wide sm:col-span-2" : ""}`}>
+                <div className="feature-art" aria-hidden="true">
+                  <div className="feature-emblem">
+                    <Icon size={38} strokeWidth={1.7} />
+                    <span><Badge size={19} strokeWidth={2.5} /></span>
+                  </div>
+                  <Sparkle className="absolute left-3 top-4 size-4 fill-current" />
+                  <Sparkle className="absolute bottom-5 right-2 size-3 fill-current" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-base font-extrabold leading-7">{title}</h3>
+                  <p className="mt-2 text-sm leading-7">{text}</p>
+                </div>
+                {showBanks && (
+                  <ul aria-label="بانک‌های پشتیبانی‌شده" className="col-span-full grid grid-cols-4 gap-1.5">
+                    {banks.map((bank) => (
+                      <li key={bank} className="rounded-lg border border-brand-700/15 bg-white/80 py-1 text-center text-xs font-bold text-brand-900">
+                        {bank}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </article>
             ))}
           </div>
