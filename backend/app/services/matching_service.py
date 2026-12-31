@@ -23,8 +23,11 @@ from app.services.sms_parser import (
     ParsedSMS,
     TimePrecision,
     compute_sms_dedup_hash,
+    normalize_persian_text,
     parse_bank_sms,
 )
+
+UNTIMED_SMS_DEDUP_WINDOW_MINUTES = 5
 
 PaymentConfirmedHook = Callable[[Session, Payment], None]
 
@@ -152,22 +155,42 @@ def _atomically_confirm_pair(
     payment: Payment,
     confirmed_at: datetime,
 ) -> bool:
-    """Atomically bind 1 deposit <-> 1 payment (FR-15, FR-17)."""
-    updated_payment = db.execute(
-        update(Payment)
-        .where(
-            Payment.id == payment.id,
-            Payment.deposit_id.is_(None),
-            Payment.status.in_([PaymentStatus.PENDING.value, PaymentStatus.EXPIRED.value]),
+    """Atomically bind 1 deposit <-> 1 payment on BOTH rows (FR-15, FR-17)."""
+    try:
+        claimed_deposit = db.execute(
+            update(Deposit)
+            .where(
+                Deposit.id == deposit.id,
+                Deposit.status == DepositStatus.UNMATCHED.value,
+                Deposit.payment_id.is_(None),
+            )
+            .values(
+                status=DepositStatus.MATCHED.value,
+                payment_id=payment.id,
+                card_id=payment.card_id,
+            ),
+            execution_options={"synchronize_session": False},
         )
-        .values(
-            status=PaymentStatus.CONFIRMED.value,
-            confirmed_at=confirmed_at,
-            deposit_id=deposit.id,
-        ),
-        execution_options={"synchronize_session": False},
-    )
-    if int(updated_payment.rowcount or 0) != 1:
+        if int(claimed_deposit.rowcount or 0) != 1:
+            return False
+
+        updated_payment = db.execute(
+            update(Payment)
+            .where(
+                Payment.id == payment.id,
+                Payment.deposit_id.is_(None),
+                Payment.status.in_([PaymentStatus.PENDING.value, PaymentStatus.EXPIRED.value]),
+            )
+            .values(
+                status=PaymentStatus.CONFIRMED.value,
+                confirmed_at=confirmed_at,
+                deposit_id=deposit.id,
+            ),
+            execution_options={"synchronize_session": False},
+        )
+        if int(updated_payment.rowcount or 0) != 1:
+            return False
+    except IntegrityError:
         return False
 
     deposit.status = DepositStatus.MATCHED.value
@@ -210,6 +233,22 @@ def ingest_sms_and_match(
             Deposit.dedup_hash == dedup_hash,
         )
     )
+    if existing is None and dedup_sms_time is None:
+        # FR-12: Sliding window dedup for untimed SMS retries crossing a minute boundary
+        window = timedelta(minutes=UNTIMED_SMS_DEDUP_WINDOW_MINUTES)
+        norm_incoming = normalize_persian_text(raw_text)
+        recent = db.scalars(
+            select(Deposit).where(
+                Deposit.seller_id == seller.id,
+                Deposit.received_at >= received_utc - window,
+                Deposit.received_at <= received_utc + window,
+            )
+        ).all()
+        for candidate in recent:
+            if normalize_persian_text(candidate.raw_text) == norm_incoming:
+                existing = candidate
+                break
+
     if existing is not None:
         matched_payment = db.get(Payment, existing.payment_id) if existing.payment_id else None
         return SmsIngestResult(
@@ -332,7 +371,7 @@ def ingest_sms_and_match(
     matched_payment: Payment | None = None
     if len(valid_candidates) == 1:
         target = valid_candidates[0]
-        confirmed_at = utc_now()
+        confirmed_at = received_utc
         if _atomically_confirm_pair(
             db,
             deposit=deposit,
