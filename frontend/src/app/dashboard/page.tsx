@@ -4,6 +4,10 @@ import {
   AlertCircle,
   ArrowLeft,
   Coins,
+  CreditCard,
+  ListFilter,
+  TimerOff,
+  type LucideIcon,
   Inbox,
   MessageSquare,
   ReceiptText,
@@ -29,6 +33,7 @@ import {
   formatJalaliShort,
   formatNumberFa,
   formatToman,
+  toAsciiDigits,
 } from "@/lib/format";
 import type { PaymentStatus, SellerPayment, TodayStats, WebhookDelivery } from "@/lib/types";
 
@@ -86,13 +91,14 @@ export default function DashboardPage() {
   }, [autoRefresh, loadData, seller]);
 
   const filteredPayments = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = toAsciiDigits(searchQuery.trim().toLowerCase());
+    const amount = q.replace(/[,٬\s]/g, "");
     if (!q) return payments;
     return payments.filter(
       (p) =>
-        p.order_ref.toLowerCase().includes(q) ||
-        p.store_name.toLowerCase().includes(q) ||
-        String(p.unique_amount).includes(q)
+        toAsciiDigits(p.order_ref.toLowerCase()).includes(q) ||
+        toAsciiDigits(p.store_name.toLowerCase()).includes(q) ||
+        (amount !== "" && [p.base_amount, p.unique_amount].some((value) => String(value).includes(amount)))
     );
   }, [payments, searchQuery]);
 
@@ -131,11 +137,11 @@ export default function DashboardPage() {
     }
   }
 
-  const filterTabs: { key: FilterStatus; label: string }[] = [
-    { key: "all", label: "همه پرداخت‌ها" },
-    { key: "pending", label: "در انتظار" },
-    { key: "confirmed", label: "تأییدشده" },
-    { key: "expired", label: "منقضی‌شده" },
+  const filterTabs: { key: FilterStatus; label: string; icon: LucideIcon }[] = [
+    { key: "all", label: "همه پرداخت‌ها", icon: ListFilter },
+    { key: "pending", label: "در انتظار", icon: Clock },
+    { key: "confirmed", label: "تأییدشده", icon: CheckCircle2 },
+    { key: "expired", label: "منقضی‌شده", icon: TimerOff },
   ];
 
   return (
@@ -233,130 +239,119 @@ export default function DashboardPage() {
         </Link>
       </section>
 
-      {/* Filter bar + Payments Table (FR-22) */}
-      <section className="dashboard-panel feature-retry overflow-hidden">
-        <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="فیلتر وضعیت">
-            {filterTabs.map((tab) => {
-              const active = statusFilter === tab.key;
-              return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setStatusFilter(tab.key)}
-                  className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
-                    active
-                      ? "bg-slate-900 text-white"
-                      : "bg-white text-slate-600 hover:bg-brand-50 hover:text-slate-900"
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
+      <section className="payment-ledger" aria-label="فهرست پرداخت‌ها">
+        <div className="payment-toolbar">
+          <div className="payment-filters" role="group" aria-label="فیلتر وضعیت">
+            {filterTabs.map(({ key, label, icon: Icon }) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={statusFilter === key}
+                onClick={() => setStatusFilter(key)}
+              >
+                <Icon size={16} aria-hidden="true" />
+                {label}
+              </button>
+            ))}
           </div>
-
-          <div className="relative w-full sm:w-64">
-            <Search
-              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
-              aria-hidden="true"
-            />
+          <div className="relative min-w-0">
+            <Search className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-brand-700" aria-hidden="true" />
             <input
               type="search"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="جستجو با شماره سفارش یا مبلغ..."
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="سفارش، فروشگاه یا مبلغ"
               aria-label="جستجوی پرداخت‌ها"
-              className="input-field py-2 pr-9 text-xs"
+              className="input-field min-h-11 pr-9"
             />
           </div>
         </div>
 
         {loading ? (
-          <div className="p-12 text-center text-sm text-slate-500">در حال دریافت لیست پرداخت‌ها...</div>
+          <p role="status" className="p-10 text-center text-sm text-slate-600">در حال دریافت پرداخت‌ها…</p>
         ) : filteredPayments.length === 0 ? (
-          <div className="p-12 text-center">
-            <p className="text-base font-semibold text-slate-700">پرداختی برای نمایش وجود ندارد</p>
-            <p className="mt-1.5 text-sm text-slate-500">
-              پس از ثبت سفارش در ووکامرس یا ارسال درخواست به{" "}
-              <code className="inline-block rounded bg-slate-100 px-1.5 py-0.5 text-xs" dir="ltr">
-                POST /api/v1/payments
-              </code>{" "}
-              پرداخت‌ها اینجا نمایش داده می‌شوند.
-            </p>
+          <div role="status" className="feature-sms p-6 text-center">
+            <CardArt icon={ReceiptText} badge={Search} />
+            <p className="mt-2 font-bold">پرداختی پیدا نشد</p>
+            {searchQuery.trim() || statusFilter !== "all" ? (
+              <button
+                type="button"
+                className="btn-secondary mt-4"
+                onClick={() => {
+                  setSearchQuery("");
+                  setStatusFilter("all");
+                }}
+              >
+                پاک کردن جست‌وجو و فیلتر
+              </button>
+            ) : (
+              <p className="mt-2 text-sm leading-7 text-slate-600">
+                با ثبت سفارش در ووکامرس یا ارسال درخواست به{" "}
+                <code className="inline-block text-xs" dir="ltr">POST /api/v1/payments</code>
+                {" "}پرداخت‌ها اینجا نمایش داده می‌شوند.
+              </p>
+            )}
           </div>
         ) : (
-          <div>
-            <table role="table" className="payments-table w-full table-fixed text-right text-sm">
-              <thead role="rowgroup" className="border-b border-slate-100 bg-slate-50/80 text-xs font-semibold text-slate-500">
-                <tr role="row">
-                  <th scope="col" role="columnheader" className="px-4 py-3.5">سفارش / فروشگاه</th>
-                  <th scope="col" role="columnheader" className="px-4 py-3.5">مبلغ پایه</th>
-                  <th scope="col" role="columnheader" className="px-4 py-3.5">مبلغ یکتا (اثر انگشت)</th>
-                  <th scope="col" role="columnheader" className="px-4 py-3.5">وضعیت</th>
-                  <th scope="col" role="columnheader" className="px-4 py-3.5">زمان ایجاد / انقضا</th>
-                  <th scope="col" role="columnheader" className="px-4 py-3.5 text-left">وبهوک</th>
+          <table className="payments-table" role="table" aria-label="پرداخت‌های فروشگاه">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader">سفارش و کارت مقصد</th>
+                <th scope="col" role="columnheader">مبلغ یکتا و پایه</th>
+                <th scope="col" role="columnheader">وضعیت پرداخت</th>
+                <th scope="col" role="columnheader">زمان سفارش</th>
+                <th scope="col" role="columnheader">وبهوک</th>
+              </tr>
+            </thead>
+            <tbody role="rowgroup">
+              {filteredPayments.map((payment) => (
+                <tr role="row" key={payment.id}>
+                  <td role="cell" className="payment-order">
+                    <span className="payment-receipt" aria-hidden="true"><ReceiptText size={20} /></span>
+                    <div className="min-w-0">
+                      <bdi dir="ltr" className="inline-block font-bold">#{payment.order_ref}</bdi>
+                      <p className="text-xs leading-5 text-slate-600">{payment.store_name}</p>
+                      <span className="flex items-center gap-1 text-xs text-slate-600">
+                        <CreditCard size={14} aria-hidden="true" />
+                        <span className="sr-only">کارت مقصد</span>
+                        <bdi dir="ltr" className="inline-block font-mono">****{payment.card_last4}</bdi>
+                      </span>
+                    </div>
+                  </td>
+                  <td role="cell" className="payment-price">
+                    <span className="payment-price-label">مبلغ یکتا</span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <strong className="text-brand-900">{formatToman(payment.unique_amount)}</strong>
+                      <bdi dir="ltr" className="inline-block rounded-md bg-brand-100 px-1.5 py-0.5 text-xs font-bold text-brand-900">
+                        +{formatNumberFa(payment.unique_amount - payment.base_amount)}
+                      </bdi>
+                    </div>
+                    <p className="mt-1 text-xs text-slate-600">پایه {formatToman(payment.base_amount)}</p>
+                  </td>
+                  <td role="cell" className="payment-status">
+                    <StatusBadge status={payment.status} />
+                    {payment.confirmed_at && (
+                      <p className="mt-1 text-xs text-brand-800">تأیید {formatJalaliShort(payment.confirmed_at)}</p>
+                    )}
+                  </td>
+                  <td role="cell" className="payment-times">
+                    <div>ایجاد <span>{formatJalaliShort(payment.created_at)}</span></div>
+                    <div>انقضا <span>{formatJalaliShort(payment.expires_at)}</span></div>
+                  </td>
+                  <td role="cell" className="payment-action">
+                    <button
+                      type="button"
+                      onClick={() => void openWebhooks(payment)}
+                      className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-brand-200 bg-brand-50 px-2 text-xs font-bold text-brand-800 hover:bg-brand-100"
+                    >
+                      <Webhook size={16} aria-hidden="true" />
+                      گزارش وبهوک
+                    </button>
+                  </td>
                 </tr>
-              </thead>
-              <tbody role="rowgroup" className="divide-y divide-slate-100">
-                {filteredPayments.map((p) => {
-                  const delta = p.unique_amount - p.base_amount;
-                  return (
-                    <tr role="row" key={p.id} className="hover:bg-slate-50/70">
-                      <td role="cell" className="px-4 py-3.5">
-                        <bdi className="inline-block break-all font-semibold text-slate-900" dir="ltr">
-                          #{p.order_ref}
-                        </bdi>
-                        <div className="mt-0.5 text-xs text-slate-500">
-                          {p.store_name} · کارت{" "}
-                          <span dir="ltr" className="tabular-fa inline-block font-mono">
-                            ****{p.card_last4}
-                          </span>
-                        </div>
-                      </td>
-                      <td role="cell" className="tabular-fa px-4 py-3.5 text-slate-600">
-                        <span className="block text-xs text-slate-600 xl:hidden">مبلغ پایه</span>
-                        {formatToman(p.base_amount)}
-                      </td>
-                      <td role="cell" className="tabular-fa px-4 py-3.5">
-                        <span className="block text-xs text-slate-600 xl:hidden">مبلغ یکتا</span>
-                        <div className="font-bold text-slate-900">{formatToman(p.unique_amount)}</div>
-                        <span className="mt-0.5 inline-block rounded-md bg-brand-50 px-1.5 py-0.5 text-[11px] font-semibold text-brand-800">
-                          +{formatNumberFa(delta)} تومان
-                        </span>
-                      </td>
-                      <td role="cell" className="px-4 py-3.5">
-                        <StatusBadge status={p.status} />
-                        {p.confirmed_at && (
-                          <div className="tabular-fa mt-1 text-[11px] text-emerald-700">
-                            تأیید: {formatJalaliShort(p.confirmed_at)}
-                          </div>
-                        )}
-                      </td>
-                      <td role="cell" className="tabular-fa px-4 py-3.5 text-xs text-slate-600">
-                        <div>ایجاد: {formatJalaliShort(p.created_at)}</div>
-                        <div className="mt-0.5 text-slate-500">
-                          انقضا: {formatJalaliShort(p.expires_at)}
-                        </div>
-                      </td>
-                      <td role="cell" className="px-4 py-3.5 text-left">
-                        <button
-                          type="button"
-                          onClick={() => void openWebhooks(p)}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                        >
-                          <Webhook className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
-                          <span>گزارش وبهوک</span>
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </table>
         )}
       </section>
 
