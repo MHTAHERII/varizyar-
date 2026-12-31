@@ -1,8 +1,9 @@
-import { AlertCircle, ShieldCheck } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { BrandLogo } from "@/components/BrandLogo";
 import shop from "./auth-shop.webp";
 
 interface AuthPanelProps {
@@ -18,9 +19,7 @@ export function AuthPanel({ title, description, error, children }: AuthPanelProp
       <div className="auth-panel">
         <div className="auth-heading">
           <Link href="/" className="inline-flex min-h-11 items-center gap-2 rounded-xl text-lg font-extrabold text-brand-900">
-            <span className="grid size-10 place-items-center rounded-xl bg-brand-700 text-white shadow-md">
-              <ShieldCheck aria-hidden="true" />
-            </span>
+            <BrandLogo />
             واریزیار
           </Link>
           <h1 className="mt-4 text-xl font-extrabold leading-8 sm:text-2xl">{title}</h1>
