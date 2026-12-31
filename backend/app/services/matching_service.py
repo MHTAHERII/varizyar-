@@ -76,12 +76,19 @@ def _is_within_payment_window(
     if recv_utc > expires_utc + timedelta(hours=late_sms_max_hours):
         return False
 
-    # FR-33: Compare at minute precision when SMS omits seconds
+    # FR-33: Compare at minute precision when SMS omits seconds,
+    # and at second precision when SMS has HH:MM:SS (bank SMS never carry microseconds).
     if time_precision == TimePrecision.MINUTE:
         dep_min = dep_utc.replace(second=0, microsecond=0)
         created_min = created_utc.replace(second=0, microsecond=0)
         expires_min = expires_utc.replace(second=0, microsecond=0)
         return created_min <= dep_min <= expires_min
+
+    if time_precision == TimePrecision.SECOND:
+        dep_sec = dep_utc.replace(microsecond=0)
+        created_sec = created_utc.replace(microsecond=0)
+        expires_sec = expires_utc.replace(microsecond=0)
+        return created_sec <= dep_sec <= expires_sec
 
     return created_utc <= dep_utc <= expires_utc
 

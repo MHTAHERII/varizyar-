@@ -1,8 +1,8 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
-from app.api.deps import get_current_seller
+from app.api.deps import get_current_seller, get_webhook_http_post
 from app.db.session import get_db
 from app.models import Deposit, DepositStatus, Seller
 from app.schemas.deposit import (
@@ -17,6 +17,10 @@ from app.services.matching_service import (
     PaymentStateError,
     assign_deposit_manually,
     reject_deposit,
+)
+from app.services.webhook_service import (
+    HttpPostCallable,
+    dispatch_initial_webhook_in_background,
 )
 
 router = APIRouter(prefix="/deposits", tags=["Deposits"])
@@ -45,10 +49,12 @@ def list_deposits(
 def assign_deposit(
     deposit_id: str,
     payload: DepositAssignRequest,
+    background_tasks: BackgroundTasks,
     current_seller: Seller = Depends(get_current_seller),
     db: Session = Depends(get_db),
+    http_post: HttpPostCallable = Depends(get_webhook_http_post),
 ) -> DepositAssignResponse:
-    """Manually assign an unmatched deposit to a pending or expired payment (FR-18)."""
+    """Manually assign an unmatched deposit to a payment & dispatch webhook (FR-18)."""
     try:
         deposit, payment = assign_deposit_manually(
             db,
@@ -60,6 +66,17 @@ def assign_deposit(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
     except (DepositStateError, PaymentStateError) as exc:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+
+    bind = db.get_bind()
+    session_factory = sessionmaker(
+        bind=bind, autocommit=False, autoflush=False, expire_on_commit=False
+    )
+    background_tasks.add_task(
+        dispatch_initial_webhook_in_background,
+        payment.id,
+        session_factory=session_factory,
+        http_post=http_post,
+    )
 
     return DepositAssignResponse(
         deposit=DepositResponse.model_validate(deposit),

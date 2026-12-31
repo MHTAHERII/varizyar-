@@ -36,6 +36,9 @@ class Settings(BaseSettings):
     default_timezone: str = "Asia/Tehran"
     default_expiry_minutes: int = 30
     reservation_cooldown_hours: int = 24
+    webhook_timeout_seconds: float = 4.0
+    webhook_retry_poll_seconds: int = 15
+    enable_webhook_retry_worker: bool = True
 
     @property
     def cors_origin_list(self) -> list[str]:

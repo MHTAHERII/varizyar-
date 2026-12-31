@@ -4,16 +4,27 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_seller, get_store_by_api_key
+from app.api.deps import get_current_seller, get_store_by_api_key, get_webhook_http_post
 from app.core.security import decrypt_secret, utc_now
 from app.db.session import get_db
-from app.models import Card, Deposit, DepositStatus, Payment, PaymentStatus, Seller, Store
+from app.models import (
+    Card,
+    Deposit,
+    DepositStatus,
+    Payment,
+    PaymentStatus,
+    Seller,
+    Store,
+    WebhookDelivery,
+    WebhookStatus,
+)
 from app.schemas.payment import (
     PaymentCreateRequest,
     PaymentPublicResponse,
     SellerPaymentResponse,
     TodayStatsResponse,
 )
+from app.schemas.webhook import WebhookDeliveryResponse
 from app.services.payment_service import (
     NoAvailableUniqueAmountError,
     OrderRefAmountConflictError,
@@ -21,6 +32,7 @@ from app.services.payment_service import (
     expire_overdue_payments,
 )
 from app.services.sms_parser import TEHRAN_TZ
+from app.services.webhook_service import HttpPostCallable, deliver_webhook_attempt
 
 router = APIRouter(prefix="/payments", tags=["Payments"])
 
@@ -207,3 +219,88 @@ def get_payment_status(
             detail="کارت مقصد متصل به پرداخت یافت نشد",
         )
     return _to_public_payment(payment, card)
+
+
+@router.get("/{payment_id}/webhooks", response_model=list[WebhookDeliveryResponse])
+def list_payment_webhooks(
+    payment_id: str,
+    current_seller: Seller = Depends(get_current_seller),
+    db: Session = Depends(get_db),
+) -> list[WebhookDeliveryResponse]:
+    """List webhook delivery attempts for a payment owned by the seller."""
+    payment = db.scalar(
+        select(Payment)
+        .join(Store, Store.id == Payment.store_id)
+        .where(Payment.id == payment_id, Store.seller_id == current_seller.id)
+    )
+    if payment is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="پرداخت مورد نظر یافت نشد",
+        )
+
+    deliveries = db.scalars(
+        select(WebhookDelivery)
+        .where(WebhookDelivery.payment_id == payment.id)
+        .order_by(WebhookDelivery.attempt.asc(), WebhookDelivery.sent_at.asc())
+    ).all()
+    return [WebhookDeliveryResponse.model_validate(item) for item in deliveries]
+
+
+@router.post("/{payment_id}/webhooks/retry", response_model=WebhookDeliveryResponse)
+def retry_payment_webhook(
+    payment_id: str,
+    current_seller: Seller = Depends(get_current_seller),
+    db: Session = Depends(get_db),
+    http_post: HttpPostCallable = Depends(get_webhook_http_post),
+) -> WebhookDeliveryResponse:
+    """Manually trigger an immediate webhook delivery retry for a confirmed payment."""
+    payment = db.scalar(
+        select(Payment)
+        .join(Store, Store.id == Payment.store_id)
+        .where(Payment.id == payment_id, Store.seller_id == current_seller.id)
+    )
+    if payment is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="پرداخت مورد نظر یافت نشد",
+        )
+    if payment.status != PaymentStatus.CONFIRMED.value:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="فقط برای پرداخت‌های تأییدشده امکان ارسال وبهوک وجود دارد",
+        )
+
+    store = db.get(Store, payment.store_id)
+    if store is None or not store.webhook_url:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="آدرس وبهوک برای این فروشگاه تنظیم نشده است",
+        )
+
+    last_delivery = db.scalar(
+        select(WebhookDelivery)
+        .where(WebhookDelivery.payment_id == payment.id)
+        .order_by(WebhookDelivery.attempt.desc())
+        .limit(1)
+    )
+    if last_delivery is not None and last_delivery.status == WebhookStatus.DELIVERED.value:
+        return WebhookDeliveryResponse.model_validate(last_delivery)
+
+    if last_delivery is not None and last_delivery.next_retry_at is not None:
+        last_delivery.next_retry_at = None
+        db.commit()
+
+    next_attempt = (last_delivery.attempt + 1) if last_delivery is not None else 1
+    delivery = deliver_webhook_attempt(
+        db,
+        payment=payment,
+        attempt=next_attempt,
+        http_post=http_post,
+    )
+    if delivery is None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="امکان ارسال وبهوک وجود ندارد",
+        )
+    return WebhookDeliveryResponse.model_validate(delivery)

@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.core.security import decode_access_token, hash_token, verify_token_hash
 from app.db.session import get_db
 from app.models import DeviceToken, Seller, Store
+from app.services.webhook_service import HttpPostCallable, _default_http_post
 
 _bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -93,3 +94,18 @@ def get_seller_by_device_token(
             detail="فروشنده مرتبط با توکن یافت نشد",
         )
     return seller
+
+
+def get_demo_seller(current_seller: Seller = Depends(get_current_seller)) -> Seller:
+    """Restrict simulator endpoints strictly to demo accounts (FR-31)."""
+    if not current_seller.is_demo:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="شبیه‌ساز بانک فقط برای حساب دمو فعال است",
+        )
+    return current_seller
+
+
+def get_webhook_http_post() -> HttpPostCallable:
+    """Injectable HTTP sender for webhooks (overridable in tests)."""
+    return _default_http_post
