@@ -1,6 +1,7 @@
 "use client";
 
-import { Banknote, Check, Coins, ReceiptText, Sparkle, Clock3, Inbox, MessageSquare, Play, RotateCcw, Webhook } from "lucide-react";
+import { BankLogo } from "@/components/BankLogo";
+import { Banknote, Check, Coins, ReceiptText, Sparkle, Clock3, Inbox, Play, RotateCcw, Webhook } from "lucide-react";
 import { useEffect, useState } from "react";
 
 export function HeroDemo() {
@@ -81,7 +82,7 @@ export function HeroDemo() {
         <div className="grid gap-2.5 sm:grid-cols-2" aria-live="polite" aria-atomic="true">
           <div className="rounded-xl border border-white/15 bg-white/5 p-3 text-xs leading-5 text-slate-200">
             <span className="mb-1.5 flex items-center gap-2 font-bold text-white">
-              <MessageSquare className="size-4 text-emerald-200" aria-hidden="true" /> پیامک بانک ملی
+              <span className="rounded-md bg-white p-0.5"><BankLogo bank="ملی" size={18} /></span> پیامک بانک ملی
             </span>
             {smsReceived ? (
               <span className="demo-enter">واریز {isWrong ? "۵٬۰۰۰٬۰۰۰" : "۵٬۰۰۱٬۳۷۰"} ریال به کارت <bdi dir="ltr" className="landing-ltr">۶۰۳۷****۴۴۵۵</bdi></span>

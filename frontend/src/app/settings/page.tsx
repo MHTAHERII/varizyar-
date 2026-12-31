@@ -1,5 +1,7 @@
 "use client";
 
+import { BankLogo } from "@/components/BankLogo";
+import { CardSelect } from "@/components/CardSelect";
 import {
   AlertCircle,
   CheckCircle2,
@@ -7,7 +9,6 @@ import {
   Eye,
   EyeOff,
   KeyRound,
-  Landmark,
   LockKeyhole,
   MessageSquare,
   Pencil,
@@ -337,7 +338,7 @@ export default function SettingsPage() {
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <div className="text-sm font-bold text-slate-900">بانک {card.bank}</div>
+                        <div className="flex items-center gap-2 text-sm font-bold text-slate-900"><BankLogo bank={card.bank} size={28} /> بانک {card.bank}</div>
                         <div className="mt-0.5 text-xs text-slate-600">{card.holder_name}</div>
                       </div>
                       <div className="flex shrink-0 items-center gap-1">
@@ -428,7 +429,7 @@ export default function SettingsPage() {
                     <span className="text-rose-800">{numberError}</span>
                   ) : bank ? (
                     <span className="inline-flex items-center gap-2 rounded-xl border border-brand-200 bg-white px-3 py-1.5 font-bold text-brand-800">
-                      <Landmark className="size-4" aria-hidden="true" />
+                      <BankLogo bank={bank} size={26} />
                       بانک {bank}
                       {digits.length === 16 && <bdi dir="ltr" className="inline-block font-mono">****{digits.slice(-4)}</bdi>}
                     </span>
@@ -489,7 +490,7 @@ export default function SettingsPage() {
                             کارت متصل:{" "}
                             {card ? (
                               <>
-                                {card.bank}{" "}
+                                <BankLogo bank={card.bank} size={18} /> {card.bank}{" "}
                                 <span dir="ltr" className="inline-block font-mono">
                                   (****{card.last4})
                                 </span>
@@ -601,22 +602,15 @@ export default function SettingsPage() {
                 onChange={(e) => setStoreName(e.target.value)}
                 className="input-field"
               />
-              <select
+              <CardSelect
                 value={storeCardId}
                 onChange={(e) => setStoreCardId(e.target.value)}
                 required
                 aria-label="کارت مقصد فروشگاه"
-                className="input-field"
+                cards={cards}
               >
-                <option value="" disabled>
-                  انتخاب کارت مقصد...
-                </option>
-                {cards.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    بانک {c.bank} {"\u2066"}(****{c.last4}){"\u2069"}
-                  </option>
-                ))}
-              </select>
+                <option value="" disabled>انتخاب کارت مقصد...</option>
+              </CardSelect>
               <input
                 type="number"
                 min={5}
@@ -742,7 +736,7 @@ export default function SettingsPage() {
         {editingCard && (
           <form onSubmit={handleUpdateCard} className="space-y-4">
             <p className="text-sm text-slate-600">
-              بانک {editingCard.bank} · کارت <bdi dir="ltr" className="inline-block font-mono">{editingCard.masked_card_number}</bdi>
+              <BankLogo bank={editingCard.bank} /> بانک {editingCard.bank} · کارت <bdi dir="ltr" className="inline-block font-mono">{editingCard.masked_card_number}</bdi>
             </p>
             {cardEditError && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-800">{cardEditError}</p>}
             <fieldset disabled={updatingCard} className="space-y-4">
@@ -768,18 +762,12 @@ export default function SettingsPage() {
         <form onSubmit={handleUpdateStore} className="space-y-4">
           <div>
             <label htmlFor="edit-store-card" className="mb-1.5 block text-sm font-semibold text-slate-700">کارت مقصد</label>
-            <select
+            <CardSelect
               id="edit-store-card"
               value={editStoreCardId}
               onChange={(e) => setEditStoreCardId(e.target.value)}
-              className="input-field"
-            >
-              {cards.map((c) => (
-                <option key={c.id} value={c.id}>
-                  بانک {c.bank} {"\u2066"}(****{c.last4}){"\u2069"}
-                </option>
-              ))}
-            </select>
+              cards={cards}
+            />
           </div>
           <div>
             <label htmlFor="edit-store-webhook" className="mb-1.5 block text-sm font-semibold text-slate-700">آدرس وبهوک</label>

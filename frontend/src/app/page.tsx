@@ -1,3 +1,4 @@
+import { BankLogo } from "@/components/BankLogo";
 import {
   ArrowDown, ArrowLeft, ArrowUp, ArrowUpLeft, Banknote, Check, CircleAlert, Clock3, Code2,
   FlaskConical, GitFork, Hash, Inbox, Landmark, LockKeyhole, MessageSquare, ReceiptText,
@@ -149,10 +150,10 @@ export default function LandingPage() {
                   <p className="mt-2 text-sm leading-7">{text}</p>
                 </div>
                 {showBanks && (
-                  <ul aria-label="بانک‌های پشتیبانی‌شده" className="col-span-full grid grid-cols-4 gap-1.5">
+                  <ul aria-label="بانک‌های پشتیبانی‌شده" className="col-span-full grid grid-cols-2 gap-1.5 sm:grid-cols-4">
                     {banks.map((bank) => (
                       <li key={bank} className="rounded-lg border border-brand-700/15 bg-white/80 py-1 text-center text-xs font-bold text-brand-900">
-                        {bank}
+                        <BankLogo bank={bank} size={20} /> {bank}
                       </li>
                     ))}
                   </ul>

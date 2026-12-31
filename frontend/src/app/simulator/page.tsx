@@ -1,5 +1,7 @@
 "use client";
 
+import { BankLogo } from "@/components/BankLogo";
+import { CardSelect } from "@/components/CardSelect";
 import {
   AlertCircle,
   AlertTriangle,
@@ -283,7 +285,10 @@ export default function SimulatorPage() {
                           : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                       }`}
                     >
-                      {b.name.replace("بانک ", "")}
+                      <span className="flex items-center justify-center gap-1.5">
+                        <BankLogo bank={b.name} size={24} />
+                        {b.name.replace(/^بانک /, "")}
+                      </span>
                     </button>
                   );
                 })}
@@ -342,19 +347,13 @@ export default function SimulatorPage() {
                 >
                   کارت مقصد (برای ۴ رقم پیامک)
                 </label>
-                <select
+                <CardSelect
                   id="sim-card"
                   value={cardId}
                   onChange={(e) => setCardId(e.target.value)}
-                  className="input-field"
-                >
-                  {cards.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      بانک {c.bank} · کارت {"\u2066"}****{c.last4}{"\u2069"}
-                      {c.account_last4 ? ` / حساب ${c.account_last4}` : ""}
-                    </option>
-                  ))}
-                </select>
+                  cards={cards}
+                  showAccount
+                />
               </div>
             </div>
 

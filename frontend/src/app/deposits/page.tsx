@@ -1,5 +1,6 @@
 "use client";
 
+import { BankLogo } from "@/components/BankLogo";
 import {
   AlertCircle,
   CheckCircle2,
@@ -221,7 +222,7 @@ export default function DepositsPage() {
                     </span>
                     {dep.bank && (
                       <span className="rounded-lg bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
-                        بانک {dep.bank}
+                        <BankLogo bank={dep.bank} size={20} /> بانک {dep.bank}
                       </span>
                     )}
                     {dep.last4 && (
