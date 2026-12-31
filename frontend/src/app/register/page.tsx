@@ -18,10 +18,10 @@ export default function RegisterPage() {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    if (!loading && seller) {
-      router.replace("/");
+    if (!loading && seller && !submitting) {
+      router.replace("/dashboard");
     }
-  }, [loading, seller, router]);
+  }, [loading, seller, router, submitting]);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -41,7 +41,6 @@ export default function RegisterPage() {
       router.replace("/settings");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "ثبت‌نام ناموفق بود");
-    } finally {
       setSubmitting(false);
     }
   }

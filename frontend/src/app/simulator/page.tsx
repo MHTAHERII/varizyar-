@@ -15,6 +15,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { useAuth } from "@/components/AuthProvider";
+import { BankSmsText } from "@/components/BankSmsText";
 import { DashboardShell } from "@/components/DashboardShell";
 import { StatusBadge } from "@/components/StatusBadge";
 import { api, ApiError } from "@/lib/api";
@@ -75,8 +76,8 @@ export default function SimulatorPage() {
   }, [seller?.is_demo, cardId]);
 
   useEffect(() => {
-    void loadBootstrap();
-  }, [loadBootstrap]);
+    if (seller?.is_demo) void loadBootstrap();
+  }, [loadBootstrap, seller?.is_demo]);
 
   const parsedAmount = Number(toAsciiDigits(amountInput).replace(/[^\d]/g, "")) || 0;
 
@@ -196,7 +197,7 @@ export default function SimulatorPage() {
           </div>
           <p className="mt-1 text-sm text-slate-500">
             تولید پیامک واقع‌نمای بانک‌های ایرانی و ارسال مستقیم به اندپوینت واقعی{" "}
-            <code className="inline-block rounded bg-slate-200/70 px-1.5 py-0.5 text-xs" dir="ltr">
+            <code className="inline-block rounded bg-slate-200/70 px-1.5 py-0.5 text-xs text-slate-700" dir="ltr">
               POST /api/v1/sms/ingest
             </code>
           </p>
@@ -227,7 +228,7 @@ export default function SimulatorPage() {
                 className="rounded-xl border border-brand-200/80 bg-white p-3 shadow-sm"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-slate-900" dir="ltr">
+                  <span className="inline-block break-all text-xs font-bold text-slate-900" dir="ltr">
                     #{p.order_ref}
                   </span>
                   <StatusBadge status={p.status} />
@@ -347,7 +348,7 @@ export default function SimulatorPage() {
                 >
                   {cards.map((c) => (
                     <option key={c.id} value={c.id}>
-                      بانک {c.bank} · کارت ****{c.last4}
+                      بانک {c.bank} · کارت {"\u2066"}****{c.last4}{"\u2069"}
                       {c.account_last4 ? ` / حساب ${c.account_last4}` : ""}
                     </option>
                   ))}
@@ -393,7 +394,7 @@ export default function SimulatorPage() {
               className="btn-primary w-full py-3 text-base"
             >
               <Send className="h-4 w-4" aria-hidden="true" />
-              <span>{sending ? "در حال ارسال به sms/ingest..." : "ارسال پیامک بانکی به سیستم"}</span>
+              <span>{sending ? "در حال ارسال پیامک..." : "ارسال پیامک بانکی به سیستم"}</span>
             </button>
           </div>
         </section>
@@ -406,7 +407,7 @@ export default function SimulatorPage() {
                 <Smartphone className="h-4 w-4 text-emerald-400" aria-hidden="true" />
                 <span>پیش‌نمایش پیامک دریافتی گوشی فروشنده</span>
               </div>
-              <span className="rounded-md bg-white/10 px-2 py-0.5 font-mono text-[11px]" dir="ltr">
+              <span className="inline-block rounded-md bg-white/10 px-2 py-0.5 font-mono text-[11px]" dir="ltr">
                 {previewSender}
               </span>
             </div>
@@ -433,11 +434,12 @@ export default function SimulatorPage() {
                   rows={7}
                   value={customText}
                   onChange={(e) => setCustomText(e.target.value)}
+                  aria-label="متن پیامک شبیه‌سازی‌شده"
                   className="input-field text-xs leading-6"
                 />
               ) : (
-                <div className="rounded-2xl rounded-tr-sm border border-slate-200 bg-slate-50 p-4 text-xs leading-6 text-slate-800 whitespace-pre-wrap">
-                  {previewText || "در حال ساخت پیش‌نمایش پیامک..."}
+                <div className="rounded-2xl rounded-tr-sm border border-slate-200 bg-slate-50 p-4 text-xs leading-6 text-slate-800 whitespace-pre-wrap break-words">
+                  {previewText ? <BankSmsText text={previewText} /> : "در حال ساخت پیش‌نمایش پیامک..."}
                 </div>
               )}
             </div>
@@ -466,13 +468,13 @@ export default function SimulatorPage() {
                   <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-900">
                     <div className="flex items-center gap-2 font-bold">
                       <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span>تطبیق قطعی انجام شد و وبهوک ارسال گردید!</span>
+                      <span>تطبیق قطعی انجام شد و پرداخت تأیید شد.</span>
                     </div>
-                    <p className="mt-1.5 font-mono text-[11px]" dir="ltr">
+                    <p className="mt-1.5 inline-block break-all font-mono text-[11px]" dir="ltr">
                       payment_id: {lastResult.result.ingest_result.matched_payment_id}
                     </p>
                     <Link
-                      href="/"
+                      href="/dashboard"
                       className="mt-2.5 inline-flex items-center gap-1 font-bold text-emerald-800 underline"
                     >
                       <span>مشاهده در جدول پرداخت‌ها</span>

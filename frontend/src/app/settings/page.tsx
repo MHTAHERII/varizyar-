@@ -7,6 +7,7 @@ import {
   Eye,
   EyeOff,
   KeyRound,
+  Pencil,
   Plus,
   RefreshCw,
   ShieldAlert,
@@ -14,9 +15,10 @@ import {
   Store as StoreIcon,
   Trash2,
 } from "lucide-react";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 
 import { CopyButton } from "@/components/CopyButton";
+import { useAuth } from "@/components/AuthProvider";
 import { DashboardShell } from "@/components/DashboardShell";
 import { Modal } from "@/components/Modal";
 import { api, ApiError } from "@/lib/api";
@@ -35,6 +37,7 @@ interface SecretRevealPayload {
 }
 
 export default function SettingsPage() {
+  const { seller } = useAuth();
   const [cards, setCards] = useState<CardSummary[]>([]);
   const [stores, setStores] = useState<Store[]>([]);
   const [tokens, setTokens] = useState<DeviceToken[]>([]);
@@ -49,6 +52,10 @@ export default function SettingsPage() {
   const [bankName, setBankName] = useState("");
   const [accountLast4, setAccountLast4] = useState("");
   const [savingCard, setSavingCard] = useState(false);
+
+  const [editingCard, setEditingCard] = useState<CardSummary | null>(null);
+  const [updatingCard, setUpdatingCard] = useState(false);
+  const [cardEditError, setCardEditError] = useState<string | null>(null);
 
   // Add store form
   const [storeName, setStoreName] = useState("");
@@ -73,7 +80,7 @@ export default function SettingsPage() {
 
   // Destructive confirmation modal
   const [confirmAction, setConfirmAction] = useState<{
-    title: string;
+    title: ReactNode;
     description: string;
     confirmLabel: string;
     run: () => Promise<void>;
@@ -92,19 +99,17 @@ export default function SettingsPage() {
       setCards(c);
       setStores(s);
       setTokens(t);
-      if (c.length > 0 && !storeCardId) {
-        setStoreCardId(c[0].id);
-      }
+      setStoreCardId((previous) => c.some((card) => card.id === previous) ? previous : c[0]?.id ?? "");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "خطا در بارگذاری تنظیمات");
     } finally {
       setLoading(false);
     }
-  }, [storeCardId]);
+  }, []);
 
   useEffect(() => {
-    void loadAll();
-  }, [loadAll]);
+    if (seller) void loadAll();
+  }, [loadAll, seller]);
 
   async function toggleRevealCard(cardId: string) {
     if (revealedCards[cardId]) {
@@ -145,6 +150,47 @@ export default function SettingsPage() {
       setError(err instanceof ApiError ? err.message : "ثبت کارت ناموفق بود");
     } finally {
       setSavingCard(false);
+    }
+  }
+
+  async function handleUpdateCard(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editingCard || updatingCard) return;
+    const form = new FormData(event.currentTarget);
+    const holderName = String(form.get("holder_name")).trim();
+    const bank = String(form.get("bank")).trim();
+    const last4 = toAsciiDigits(String(form.get("account_last4")).trim());
+
+    if (holderName.length < 2 || bank.length < 2) {
+      setCardEditError("نام صاحب کارت و نام بانک باید دست‌کم دو کاراکتر داشته باشند.");
+      return;
+    }
+    if (last4 && !/^\d{4}$/.test(last4)) {
+      setCardEditError("چهار رقم آخر حساب را وارد کنید یا این فیلد را خالی بگذارید.");
+      return;
+    }
+
+    setUpdatingCard(true);
+    setCardEditError(null);
+    setNotice(null);
+    try {
+      const updated = await api.updateCard(editingCard.id, {
+        holder_name: holderName,
+        bank,
+        account_last4: last4 || null,
+      });
+      setCards((current) => current.map((card) => card.id === updated.id ? {
+        ...card,
+        holder_name: updated.holder_name,
+        bank: updated.bank,
+        account_last4: updated.account_last4,
+      } : card));
+      setEditingCard(null);
+      setNotice("اطلاعات کارت به‌روزرسانی شد.");
+    } catch (err) {
+      setCardEditError(err instanceof ApiError ? err.message : "به‌روزرسانی کارت ناموفق بود.");
+    } finally {
+      setUpdatingCard(false);
     }
   }
 
@@ -308,12 +354,23 @@ export default function SettingsPage() {
                         <div className="text-sm font-bold text-slate-900">بانک {card.bank}</div>
                         <div className="mt-0.5 text-xs text-slate-600">{card.holder_name}</div>
                       </div>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex shrink-0 items-center gap-1">
+                        <button
+                          type="button"
+                          aria-label="ویرایش کارت"
+                          onClick={() => {
+                            setCardEditError(null);
+                            setEditingCard(card);
+                          }}
+                          className="grid size-11 place-items-center rounded-lg border border-slate-200 bg-white text-brand-700 hover:bg-brand-50"
+                        >
+                          <Pencil className="size-4" aria-hidden="true" />
+                        </button>
                         <button
                           type="button"
                           onClick={() => void toggleRevealCard(card.id)}
                           aria-label={fullNum ? "مخفی کردن شماره کارت" : "نمایش شماره کامل کارت"}
-                          className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-100"
+                          className="grid size-11 place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
                         >
                           {fullNum ? (
                             <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -326,7 +383,7 @@ export default function SettingsPage() {
                           aria-label="حذف کارت"
                           onClick={() =>
                             setConfirmAction({
-                              title: `حذف کارت ****${card.last4}`,
+                              title: <>حذف کارت <bdi dir="ltr" className="inline-block font-mono">****{card.last4}</bdi></>,
                               description:
                                 "اگر این کارت به فروشگاهی متصل نباشد برای همیشه حذف می‌شود.",
                               confirmLabel: "حذف کارت",
@@ -337,7 +394,7 @@ export default function SettingsPage() {
                               },
                             })
                           }
-                          className="rounded-lg border border-rose-200 bg-white p-1.5 text-rose-600 hover:bg-rose-50"
+                          className="grid size-11 place-items-center rounded-lg border border-rose-200 bg-white text-rose-700 hover:bg-rose-50"
                         >
                           <Trash2 className="h-4 w-4" aria-hidden="true" />
                         </button>
@@ -346,13 +403,13 @@ export default function SettingsPage() {
 
                     <div
                       dir="ltr"
-                      className="tabular-fa mt-3 font-mono text-base font-bold tracking-wider text-slate-800"
+                      className="tabular-fa mt-3 inline-block max-w-full break-all font-mono text-base font-bold tracking-wider text-slate-800"
                     >
                       {fullNum ? formatCardNumberGrouped(fullNum) : card.masked_card_number}
                     </div>
                     <div className="mt-2 text-xs text-slate-500">
                       ۴ رقم آخر حساب متصل:{" "}
-                      <span className="tabular-fa font-mono font-semibold text-slate-700">
+                      <span dir={card.account_last4 ? "ltr" : undefined} className="tabular-fa inline-block font-semibold text-slate-700">
                         {card.account_last4 || "ثبت نشده"}
                       </span>
                     </div>
@@ -466,7 +523,7 @@ export default function SettingsPage() {
                         </div>
                         <div className="mt-1.5 text-xs text-slate-500">
                           آدرس وبهوک:{" "}
-                          <span dir="ltr" className="font-mono text-slate-700">
+                          <span dir="ltr" className="inline-block break-all font-mono text-slate-700">
                             {store.webhook_url || "تنظیم نشده"}
                           </span>
                         </div>
@@ -602,7 +659,7 @@ export default function SettingsPage() {
                 <h2 className="text-lg font-bold text-slate-900">توکن دستگاه دریافت پیامک</h2>
                 <p className="text-xs text-slate-500">
                   توکن جداگانه و قابل ابطال برای ارسال پیامک بانکی به{" "}
-                  <code dir="ltr" className="inline-block rounded bg-slate-100 px-1.5 py-0.5 font-mono">
+                  <code dir="ltr" className="inline-block rounded bg-slate-100 px-1.5 py-0.5 font-mono text-slate-700">
                     /api/v1/sms/ingest
                   </code>
                 </p>
@@ -630,7 +687,7 @@ export default function SettingsPage() {
                     </div>
                     <div className="tabular-fa mt-1 text-xs text-slate-500">
                       پیشوند:{" "}
-                      <code className="font-mono text-slate-700" dir="ltr">
+                      <code className="inline-block break-all font-mono text-slate-700" dir="ltr">
                         {tok.token_prefix}
                       </code>{" "}
                       · ایجاد: {formatJalaliShort(tok.created_at)}
@@ -682,6 +739,39 @@ export default function SettingsPage() {
         </div>
       )}
 
+      <Modal
+        open={editingCard !== null}
+        onClose={() => { if (!updatingCard) setEditingCard(null); }}
+        title="ویرایش کارت مقصد"
+      >
+        {editingCard && (
+          <form onSubmit={handleUpdateCard} className="space-y-4">
+            <p className="text-sm text-slate-600">
+              کارت <bdi dir="ltr" className="inline-block font-mono">{editingCard.masked_card_number}</bdi>
+            </p>
+            {cardEditError && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-800">{cardEditError}</p>}
+            <fieldset disabled={updatingCard} className="space-y-4">
+              <label className="block text-sm font-semibold text-slate-700">
+                نام صاحب کارت
+                <input name="holder_name" defaultValue={editingCard.holder_name} required minLength={2} maxLength={120} className="input-field mt-1.5" />
+              </label>
+              <label className="block text-sm font-semibold text-slate-700">
+                نام بانک
+                <input name="bank" defaultValue={editingCard.bank} required minLength={2} maxLength={64} className="input-field mt-1.5" />
+              </label>
+              <label className="block text-sm font-semibold text-slate-700">
+                چهار رقم آخر حساب (اختیاری)
+                <input name="account_last4" defaultValue={editingCard.account_last4 ?? ""} inputMode="numeric" dir="ltr" maxLength={4} className="input-field mt-1.5 text-left font-mono" />
+              </label>
+              <div className="flex flex-wrap justify-end gap-2.5">
+                <button type="button" onClick={() => setEditingCard(null)} className="btn-secondary">انصراف</button>
+                <button type="submit" className="btn-primary">{updatingCard ? "در حال ذخیره..." : "ذخیره تغییرات کارت"}</button>
+              </div>
+            </fieldset>
+          </form>
+        )}
+      </Modal>
+
       {/* Edit Store Modal */}
       <Modal
         open={editingStore !== null}
@@ -690,38 +780,41 @@ export default function SettingsPage() {
       >
         <form onSubmit={handleUpdateStore} className="space-y-4">
           <div>
-            <label className="mb-1.5 block text-sm font-semibold text-slate-700">کارت مقصد</label>
+            <label htmlFor="edit-store-card" className="mb-1.5 block text-sm font-semibold text-slate-700">کارت مقصد</label>
             <select
+              id="edit-store-card"
               value={editStoreCardId}
               onChange={(e) => setEditStoreCardId(e.target.value)}
               className="input-field"
             >
               {cards.map((c) => (
                 <option key={c.id} value={c.id}>
-                  بانک {c.bank} (****{c.last4})
+                  بانک {c.bank} {"\u2066"}(****{c.last4}){"\u2069"}
                 </option>
               ))}
             </select>
           </div>
           <div>
-            <label className="mb-1.5 block text-sm font-semibold text-slate-700">آدرس وبهوک</label>
+            <label htmlFor="edit-store-webhook" className="mb-1.5 block text-sm font-semibold text-slate-700">آدرس وبهوک</label>
             <input
               type="url"
               dir="ltr"
               placeholder="http://localhost:8080/wc-api/varizyar"
+              id="edit-store-webhook"
               value={editWebhookUrl}
               onChange={(e) => setEditWebhookUrl(e.target.value)}
               className="input-field font-mono text-left"
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+            <label htmlFor="edit-store-expiry" className="mb-1.5 block text-sm font-semibold text-slate-700">
               مدت انقضای پرداخت (دقیقه)
             </label>
             <input
               type="number"
               min={5}
               max={1440}
+              id="edit-store-expiry"
               value={editExpiryMinutes}
               onChange={(e) => setEditExpiryMinutes(e.target.value)}
               className="input-field"
@@ -764,7 +857,7 @@ export default function SettingsPage() {
                 </div>
                 <code
                   dir="ltr"
-                  className="block break-all rounded-lg bg-white p-2.5 font-mono text-xs text-slate-900"
+                  className="inline-block w-full break-all rounded-lg bg-white p-2.5 text-left font-mono text-xs text-slate-900"
                 >
                   {item.value}
                 </code>

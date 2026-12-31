@@ -35,7 +35,7 @@ export function CopyButton({ value, label = "کپی", compact = false }: CopyBut
       type="button"
       onClick={handleCopy}
       aria-label={copied ? "کپی شد" : label}
-      className={`inline-flex items-center gap-1.5 rounded-lg border text-xs font-medium transition-colors ${
+      className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border text-xs font-medium transition-colors ${
         copied
           ? "border-emerald-300 bg-emerald-50 text-emerald-800"
           : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"

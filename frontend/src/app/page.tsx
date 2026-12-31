@@ -1,455 +1,211 @@
-"use client";
-
 import {
-  AlertCircle,
-  AlertTriangle,
-  Banknote,
-  CheckCircle2,
-  Clock,
-  RefreshCw,
-  Search,
-  Send,
-  Webhook,
+  ArrowDown, ArrowLeft, ArrowUpLeft, Banknote, Check, CircleAlert, Clock3, Code2,
+  FlaskConical, GitFork, Hash, Inbox, Landmark, LockKeyhole, MessageSquare, ReceiptText,
+  ScanLine, ShieldCheck, ShoppingBag, Webhook,
 } from "lucide-react";
+import type { Metadata } from "next";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 
-import { DashboardShell } from "@/components/DashboardShell";
-import { Modal } from "@/components/Modal";
-import { StatusBadge } from "@/components/StatusBadge";
-import { api, ApiError } from "@/lib/api";
-import {
-  formatJalaliDateTime,
-  formatJalaliShort,
-  formatNumberFa,
-  formatToman,
-} from "@/lib/format";
-import type { PaymentStatus, SellerPayment, TodayStats, WebhookDelivery } from "@/lib/types";
+import { Faq } from "@/components/landing/Faq";
+import { HeroDemo } from "@/components/landing/HeroDemo";
+import { Integrations } from "@/components/landing/Integrations";
+import { LandingNav } from "@/components/landing/LandingNav";
 
-type FilterStatus = "all" | PaymentStatus;
+export const metadata: Metadata = {
+  title: "واریزیار | تأیید خودکار پرداخت کارت‌به‌کارت",
+  description: "پرداخت‌های کارت‌به‌کارت فروشگاه را با مبلغ یکتا و پیامک بانکی تطبیق دهید و نتیجه را با وبهوک امضاشده در ووکامرس دریافت کنید.",
+};
 
-export default function DashboardPage() {
-  const [payments, setPayments] = useState<SellerPayment[]>([]);
-  const [stats, setStats] = useState<TodayStats | null>(null);
-  const [statusFilter, setStatusFilter] = useState<FilterStatus>("all");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [autoRefresh, setAutoRefresh] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+const apiDocs = `${(process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/+$/, "")}/docs`;
+const banks = ["ملی", "ملت", "صادرات", "تجارت", "سپه", "پاسارگاد", "سامان", "بلوبانک"];
 
-  // Webhook inspection modal state
-  const [selectedPayment, setSelectedPayment] = useState<SellerPayment | null>(null);
-  const [webhooks, setWebhooks] = useState<WebhookDelivery[]>([]);
-  const [webhooksLoading, setWebhooksLoading] = useState(false);
-  const [retryingWebhook, setRetryingWebhook] = useState(false);
-  const [webhookMessage, setWebhookMessage] = useState<string | null>(null);
+function Ltr({ children }: { children: ReactNode }) {
+  return <bdi dir="ltr" className="landing-ltr">{children}</bdi>;
+}
 
-  const loadData = useCallback(
-    async (silent = false) => {
-      if (!silent) setRefreshing(true);
-      setError(null);
-      try {
-        const [statsData, paymentsData] = await Promise.all([
-          api.getTodayStats(),
-          api.listPayments(statusFilter === "all" ? undefined : { status: statusFilter }),
-        ]);
-        setStats(statsData);
-        setPayments(paymentsData);
-      } catch (err) {
-        setError(err instanceof ApiError ? err.message : "خطا در دریافت اطلاعات داشبورد");
-      } finally {
-        setLoading(false);
-        setRefreshing(false);
-      }
-    },
-    [statusFilter]
-  );
-
-  useEffect(() => {
-    void loadData(false);
-  }, [loadData]);
-
-  useEffect(() => {
-    if (!autoRefresh) return;
-    const id = window.setInterval(() => {
-      void loadData(true);
-    }, 5000);
-    return () => window.clearInterval(id);
-  }, [autoRefresh, loadData]);
-
-  const filteredPayments = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return payments;
-    return payments.filter(
-      (p) =>
-        p.order_ref.toLowerCase().includes(q) ||
-        p.store_name.toLowerCase().includes(q) ||
-        String(p.unique_amount).includes(q)
-    );
-  }, [payments, searchQuery]);
-
-  async function openWebhooks(payment: SellerPayment) {
-    setSelectedPayment(payment);
-    setWebhooks([]);
-    setWebhookMessage(null);
-    setWebhooksLoading(true);
-    try {
-      const list = await api.listPaymentWebhooks(payment.id);
-      setWebhooks(list);
-    } catch (err) {
-      setWebhookMessage(err instanceof ApiError ? err.message : "خطا در دریافت وضعیت وبهوک");
-    } finally {
-      setWebhooksLoading(false);
-    }
-  }
-
-  async function handleRetryWebhook() {
-    if (!selectedPayment) return;
-    setRetryingWebhook(true);
-    setWebhookMessage(null);
-    try {
-      const result = await api.retryPaymentWebhook(selectedPayment.id);
-      const updated = await api.listPaymentWebhooks(selectedPayment.id);
-      setWebhooks(updated);
-      setWebhookMessage(
-        result.status === "delivered"
-          ? "وبهوک با موفقیت ارسال و تأیید شد."
-          : `ارسال وبهوک ناموفق بود (${result.response_code ?? "خطای شبکه"}).`
-      );
-    } catch (err) {
-      setWebhookMessage(err instanceof ApiError ? err.message : "خطا در ارسال مجدد وبهوک");
-    } finally {
-      setRetryingWebhook(false);
-    }
-  }
-
-  const filterTabs: { key: FilterStatus; label: string }[] = [
-    { key: "all", label: "همه پرداخت‌ها" },
-    { key: "pending", label: "در انتظار" },
-    { key: "confirmed", label: "تأییدشده" },
-    { key: "expired", label: "منقضی‌شده" },
-  ];
-
+function SectionTitle({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <DashboardShell unmatchedCount={stats?.unmatched_deposits_count ?? 0}>
-      {/* Page header */}
-      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-extrabold text-slate-900">پرداخت‌ها و وضعیت امروز</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            پایش لحظه‌ای سفارش‌های کارت‌به‌کارت، مبلغ یکتا و ارسال وبهوک به فروشگاه
-          </p>
-        </div>
+    <div className="mb-6 max-w-2xl sm:mb-8">
+      <h2 className="text-2xl font-extrabold leading-snug sm:text-4xl">{title}</h2>
+      {children && <p className="mt-3 text-sm leading-8 text-slate-600 sm:text-base">{children}</p>}
+    </div>
+  );
+}
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => setAutoRefresh((v) => !v)}
-            className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold ${
-              autoRefresh
-                ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                : "border-slate-200 bg-white text-slate-600"
-            }`}
-          >
-            <span
-              className={`h-2 w-2 rounded-full ${
-                autoRefresh ? "bg-emerald-500 animate-pulse" : "bg-slate-400"
-              }`}
-            />
-            <span>{autoRefresh ? "بروزرسانی خودکار فعال (۵ ثانیه)" : "بروزرسانی خودکار متوقف"}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => void loadData(false)}
-            disabled={refreshing}
-            className="btn-secondary"
-          >
-            <RefreshCw
-              className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`}
-              aria-hidden="true"
-            />
-            <span>بروزرسانی</span>
-          </button>
-        </div>
-      </div>
+const comparisons = [
+  {
+    icon: ReceiptText,
+    title: "تأیید دستی با رسید",
+    items: ["درخواست اسکرین‌شات رسید از مشتری", "ریسک رسید جعلی یا استفاده دوباره از یک رسید", "معطلی مشتری تا بررسی فروشنده", "نبود API رسمی برای کارت‌های شخصی"],
+  },
+  {
+    icon: ShieldCheck,
+    title: "تأیید خودکار با واریزیار",
+    items: ["مبلغ یکتا به‌عنوان اثر انگشت هر سفارش", "تطبیق خودکار شبانه‌روزی با پیامک بانکی", "رزرو ۲۴ ساعته مبلغ یکتا با کنترل همزمانی دیتابیس", "صف بررسی دستی برای واریزهای نامطمئن"],
+  },
+];
 
-      {error && (
-        <div
-          role="alert"
-          className="mb-6 flex items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
-        >
-          <span className="flex items-center gap-2">
-            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{error}</span>
-          </span>
-          <button
-            type="button"
-            onClick={() => void loadData(false)}
-            className="font-semibold underline hover:text-rose-950"
-          >
-            تلاش مجدد
-          </button>
-        </div>
-      )}
+const steps = [
+  { icon: Hash, title: "ساخت مبلغ یکتا", text: "برای هر کارت مقصد، عددی تصادفی از ۱ تا ۹۹۹ تومان به مبلغ سفارش اضافه می‌شود." },
+  { icon: Banknote, title: "واریز مشتری", text: "خریدار مبلغ دقیق یا شماره کارت را کپی می‌کند و پیش از پایان مهلت، وجه را مستقیم واریز می‌کند." },
+  { icon: MessageSquare, title: "خواندن پیامک بانکی", text: <>پیامک با <Ltr>DeviceToken</Ltr> دریافت می‌شود. مبلغ ریالی و تاریخ شمسی تبدیل می‌شوند و پیامک برداشت و رمز یک‌بارمصرف کنار گذاشته می‌شوند.</> },
+  { icon: Webhook, title: "تطبیق و اطلاع به فروشگاه", text: <>واریزیار تطبیق قطعی را با وبهوک <Ltr>HMAC-SHA256</Ltr> اعلام می‌کند و سفارش ووکامرس به <Ltr>Processing</Ltr> می‌رود.</> },
+];
 
-      {/* KPI Cards (FR-25) */}
-      <section aria-label="آمار کلیدی امروز" className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="card-surface p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-slate-500">تأییدهای امروز</span>
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
-              <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
-            </span>
-          </div>
-          <div className="tabular-fa mt-3 text-2xl font-extrabold text-slate-900">
-            {stats ? `${formatNumberFa(stats.confirmed_count_today)} سفارش` : "—"}
-          </div>
-          <p className="mt-1 text-xs text-slate-500">از ساعت ۰۰:۰۰ به وقت تهران</p>
-        </div>
+const features = [
+  { icon: ScanLine, title: "یک مبلغ یکتا برای هر سفارش", text: <>قید <code dir="ltr" className="landing-ltr break-all text-xs">UNIQUE(card_id, unique_amount)</code> از تداخل بین فروشگاه‌های متصل به یک کارت جلوگیری می‌کند. مبلغ پس از انقضا تا ۲۴ ساعت رزرو می‌ماند.</>, wide: true },
+  { icon: Landmark, title: "پشتیبانی از ۸ بانک ایرانی", text: <>نرمال‌سازی رقم‌های فارسی و عربی و تفسیر تاریخ شمسی با منطقه زمانی <Ltr>Asia/Tehran</Ltr>.</>, wide: true, banks: true },
+  { icon: Clock3, title: "پیامک دیررس تا ۲۴ ساعت", text: "واریز در مهلت سفارش، با زمان خوانا، تا ۲۴ ساعت پس از انقضا قابل تطبیق است." },
+  { icon: Inbox, title: "صف بررسی دستی", text: "مبلغ اشتباه، زمان ناخوانا یا چند نامزد به صف می‌رود تا فروشنده آن را تخصیص دهد یا رد کند." },
+  { icon: Webhook, title: "وبهوک با پنج تلاش مجدد", text: <>امضای <Ltr>HMAC-SHA256</Ltr> و تکرار خودکار بعد از ۱، ۵، ۱۵، ۳۰ و ۶۰ دقیقه در صورت تحویل ناموفق.</> },
+  { icon: FlaskConical, title: "شبیه‌ساز حساب دمو", text: "مسیر پیامک، تطبیق و بررسی دستی را با داده آزمایشی و بدون تراکنش بانکی اجرا کنید." },
+];
 
-        <div className="card-surface p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-slate-500">مجموع تأییدهای امروز</span>
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
-              <Banknote className="h-5 w-5" aria-hidden="true" />
-            </span>
-          </div>
-          <div className="tabular-fa mt-3 text-2xl font-extrabold text-slate-900">
-            {stats ? formatToman(stats.confirmed_amount_today) : "—"}
-          </div>
-          <p className="mt-1 text-xs text-slate-500">جمع مبالغ یکتای تأییدشده</p>
-        </div>
+const security = [
+  { icon: Banknote, title: "واریز مستقیم به فروشنده", text: "وجه مستقیم به کارت فروشنده می‌رسد. واریزیار فقط واریز را با سفارش تطبیق می‌دهد و وجهی دریافت، نگهداری یا جابه‌جا نمی‌کند." },
+  { icon: LockKeyhole, title: "رمزنگاری، هش و ماسک", text: <>شماره کارت و راز وبهوک با <Ltr>Fernet</Ltr> رمزنگاری می‌شوند. کلید API و توکن دستگاه به‌صورت هش ذخیره می‌شوند و شماره کارت در لاگ‌ها ماسک می‌شود.</> },
+  { icon: MessageSquare, title: "حریم پیامک بانکی", text: "متن پیامک برای تطبیق و رفع اختلاف نگهداری می‌شود و در اختیار شخص ثالث قرار نمی‌گیرد. فروشنده هر زمان می‌تواند توکن دستگاه را باطل کند." },
+  { icon: ShieldCheck, title: "کلید فروشگاه روی سرور", text: <>کلید API فروشگاه به مرورگر خریدار فرستاده نمی‌شود. پلاگین صحت امضای وبهوک را با مقایسه زمان‌ثابت <code dir="ltr" className="landing-ltr">hash_equals</code> بررسی می‌کند.</> },
+];
 
-        <div className="card-surface p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-slate-500">پرداخت‌های در انتظار</span>
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
-              <Clock className="h-5 w-5" aria-hidden="true" />
-            </span>
-          </div>
-          <div className="tabular-fa mt-3 text-2xl font-extrabold text-slate-900">
-            {stats ? `${formatNumberFa(stats.pending_count)} مورد` : "—"}
-          </div>
-          <p className="mt-1 text-xs text-slate-500">منتظر رسیدن پیامک واریز</p>
-        </div>
-
-        <Link
-          href="/deposits"
-          className="card-surface block p-5 transition-colors hover:border-orange-300"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-slate-500">صف بررسی دستی</span>
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-50 text-orange-700">
-              <AlertTriangle className="h-5 w-5" aria-hidden="true" />
-            </span>
-          </div>
-          <div className="tabular-fa mt-3 text-2xl font-extrabold text-slate-900">
-            {stats ? `${formatNumberFa(stats.unmatched_deposits_count)} واریز` : "—"}
-          </div>
-          <p className="mt-1 text-xs font-medium text-orange-700">مشاهده و تخصیص دستی ←</p>
-        </Link>
-      </section>
-
-      {/* Filter bar + Payments Table (FR-22) */}
-      <section className="card-surface overflow-hidden">
-        <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="فیلتر وضعیت">
-            {filterTabs.map((tab) => {
-              const active = statusFilter === tab.key;
-              return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setStatusFilter(tab.key)}
-                  className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
-                    active
-                      ? "bg-slate-900 text-white"
-                      : "bg-slate-100 text-slate-600 hover:bg-slate-200/70 hover:text-slate-900"
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="relative w-full sm:w-64">
-            <Search
-              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="جستجو با شماره سفارش یا مبلغ..."
-              aria-label="جستجوی پرداخت‌ها"
-              className="input-field py-2 pr-9 text-xs"
-            />
-          </div>
-        </div>
-
-        {loading ? (
-          <div className="p-12 text-center text-sm text-slate-500">در حال دریافت لیست پرداخت‌ها...</div>
-        ) : filteredPayments.length === 0 ? (
-          <div className="p-12 text-center">
-            <p className="text-base font-semibold text-slate-700">پرداختی برای نمایش وجود ندارد</p>
-            <p className="mt-1.5 text-sm text-slate-500">
-              پس از ثبت سفارش در ووکامرس یا ارسال درخواست به{" "}
-              <code className="inline-block rounded bg-slate-100 px-1.5 py-0.5 text-xs" dir="ltr">
-                POST /api/v1/payments
-              </code>{" "}
-              پرداخت‌ها اینجا نمایش داده می‌شوند.
-            </p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-right text-sm">
-              <thead className="border-b border-slate-100 bg-slate-50/80 text-xs font-semibold text-slate-500">
-                <tr>
-                  <th className="px-4 py-3.5">سفارش / فروشگاه</th>
-                  <th className="px-4 py-3.5">مبلغ پایه</th>
-                  <th className="px-4 py-3.5">مبلغ یکتا (اثر انگشت)</th>
-                  <th className="px-4 py-3.5">وضعیت</th>
-                  <th className="px-4 py-3.5">زمان ایجاد / انقضا</th>
-                  <th className="px-4 py-3.5 text-left">وبهوک</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredPayments.map((p) => {
-                  const delta = p.unique_amount - p.base_amount;
-                  return (
-                    <tr key={p.id} className="hover:bg-slate-50/70">
-                      <td className="px-4 py-3.5">
-                        <div className="font-semibold text-slate-900" dir="ltr">
-                          #{p.order_ref}
-                        </div>
-                        <div className="mt-0.5 text-xs text-slate-500">
-                          {p.store_name} · کارت{" "}
-                          <span dir="ltr" className="tabular-fa inline-block font-mono">
-                            ****{p.card_last4}
-                          </span>
-                        </div>
-                      </td>
-                      <td className="tabular-fa px-4 py-3.5 text-slate-600">
-                        {formatToman(p.base_amount)}
-                      </td>
-                      <td className="tabular-fa px-4 py-3.5">
-                        <div className="font-bold text-slate-900">{formatToman(p.unique_amount)}</div>
-                        <span className="mt-0.5 inline-block rounded-md bg-brand-50 px-1.5 py-0.5 text-[11px] font-semibold text-brand-800">
-                          +{formatNumberFa(delta)} تومان
-                        </span>
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <StatusBadge status={p.status} />
-                        {p.confirmed_at && (
-                          <div className="tabular-fa mt-1 text-[11px] text-emerald-700">
-                            تأیید: {formatJalaliShort(p.confirmed_at)}
-                          </div>
-                        )}
-                      </td>
-                      <td className="tabular-fa px-4 py-3.5 text-xs text-slate-600">
-                        <div>ایجاد: {formatJalaliShort(p.created_at)}</div>
-                        <div className="mt-0.5 text-slate-400">
-                          انقضا: {formatJalaliShort(p.expires_at)}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3.5 text-left">
-                        <button
-                          type="button"
-                          onClick={() => void openWebhooks(p)}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                        >
-                          <Webhook className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
-                          <span>گزارش وبهوک</span>
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-
-      {/* Webhook Delivery Modal */}
-      <Modal
-        open={selectedPayment !== null}
-        onClose={() => setSelectedPayment(null)}
-        title={selectedPayment ? `گزارش وبهوک سفارش #${selectedPayment.order_ref}` : "گزارش وبهوک"}
-        description={
-          selectedPayment
-            ? `مبلغ یکتا: ${formatToman(selectedPayment.unique_amount)}`
-            : undefined
-        }
-        maxWidthClass="max-w-xl"
-      >
-        {webhookMessage && (
-          <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
-            {webhookMessage}
-          </div>
-        )}
-
-        {webhooksLoading ? (
-          <p className="py-6 text-center text-sm text-slate-500">در حال دریافت تاریخچه وبهوک...</p>
-        ) : webhooks.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-sm text-slate-500">
-            هنوز تلاشی برای ارسال وبهوک این پرداخت ثبت نشده است.
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {webhooks.map((wh) => (
-              <div
-                key={wh.id}
-                className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-xs"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="tabular-fa font-bold text-slate-800">
-                    تلاش شماره {formatNumberFa(wh.attempt)}
-                  </span>
-                  <StatusBadge status={wh.status} />
-                </div>
-                <div className="tabular-fa mt-2 flex flex-wrap gap-x-4 gap-y-1 text-slate-600">
-                  <span>زمان ارسال: {formatJalaliDateTime(wh.sent_at)}</span>
-                  <span>کد پاسخ HTTP: {wh.response_code ?? "—"}</span>
-                  {wh.next_retry_at && (
-                    <span className="text-amber-700">
-                      تلاش بعدی: {formatJalaliDateTime(wh.next_retry_at)}
-                    </span>
-                  )}
-                </div>
-                {wh.error_message && (
-                  <pre
-                    dir="ltr"
-                    className="mt-2 overflow-x-auto rounded-lg bg-rose-50 p-2 text-[11px] text-rose-800"
-                  >
-                    {wh.error_message}
-                  </pre>
-                )}
+export default function LandingPage() {
+  return (
+    <div className="landing bg-white">
+      <a href="#landing-content" className="sr-only focus:not-sr-only focus:fixed focus:z-50 focus:rounded-lg focus:bg-white focus:p-3">رفتن به محتوای اصلی</a>
+      <LandingNav />
+      <main id="landing-content">
+        <section className="landing-hero">
+          <div className="landing-wrap grid items-center gap-8 pb-12 pt-9 sm:gap-10 sm:py-16 lg:grid-cols-[minmax(0,0.94fr)_minmax(0,1.06fr)] lg:gap-12 lg:py-20">
+            <div className="min-w-0">
+              <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-brand-200 bg-white px-3 py-1.5 text-xs font-bold text-brand-800">
+                <ShoppingBag className="size-4" aria-hidden="true" /> برای فروشگاه‌های آنلاین و ووکامرس
+              </p>
+              <h1 className="text-balance text-[2.25rem] font-extrabold leading-[1.35] sm:text-5xl xl:text-[3.55rem]">
+                پرداخت کارت‌به‌کارت را <span className="text-brand-700">بدون رسید تأیید کنید</span>
+              </h1>
+              <p className="mt-5 max-w-lg text-sm leading-8 text-slate-700 sm:text-lg sm:leading-9">
+                برای هر سفارش یک مبلغ یکتا بسازید. واریزیار پیامک بانکی را با سفارش تطبیق می‌دهد و تأیید را خودکار به فروشگاه می‌فرستد. وجه مستقیم به کارت شما واریز می‌شود.
+              </p>
+              <div className="mt-6 flex flex-wrap gap-2.5">
+                <a href="#live-demo" className="btn-primary px-3 text-xs sm:px-4 sm:text-sm">اجرای دموی تعاملی <ArrowDown className="size-4" aria-hidden="true" /></a>
+                <a href="#how-it-works" className="btn-secondary px-3 text-xs sm:px-4 sm:text-sm">معماری و نحوه عملکرد <ArrowLeft className="size-4" aria-hidden="true" /></a>
               </div>
+              <ul className="mt-6 flex flex-wrap gap-x-4 gap-y-2 border-t border-brand-200 pt-4 text-xs font-semibold leading-6 text-slate-700">
+                <li className="flex items-center gap-1.5"><Clock3 className="size-4 text-brand-700" aria-hidden="true" /> هدف تأیید زیر ۵ ثانیه پس از دریافت پیامک</li>
+                <li className="flex items-center gap-1.5"><ShieldCheck className="size-4 text-brand-700" aria-hidden="true" /> بدون نگهداری وجه</li>
+                <li className="flex items-center gap-1.5"><Check className="size-4 text-brand-700" aria-hidden="true" /> ووکامرس <Ltr>HPOS / Blocks</Ltr></li>
+              </ul>
+            </div>
+            <HeroDemo />
+          </div>
+        </section>
+
+        <section className="landing-wrap landing-section">
+          <SectionTitle title="از بررسی رسید تا تطبیق بانکی" />
+          <div className="grid gap-4 md:grid-cols-2">
+            {comparisons.map(({ icon: Icon, title, items }, index) => (
+              <article key={title} className={`rounded-2xl border p-5 sm:p-7 ${index ? "border-brand-200 bg-brand-50" : "border-slate-200 bg-slate-50"}`}>
+                <h3 className="flex items-center gap-3 text-lg font-extrabold">
+                  <Icon className={`size-6 ${index ? "text-brand-700" : "text-slate-600"}`} aria-hidden="true" /> {title}
+                </h3>
+                <ul className="mt-4 space-y-3">
+                  {items.map((item) => {
+                    const ItemIcon = index ? Check : CircleAlert;
+                    return <li key={item} className="flex items-start gap-2.5 text-sm leading-7 text-slate-700"><ItemIcon className={`mt-1 size-4 shrink-0 ${index ? "text-brand-700" : "text-slate-600"}`} aria-hidden="true" />{item}</li>;
+                  })}
+                </ul>
+              </article>
             ))}
           </div>
-        )}
+        </section>
 
-        {selectedPayment?.status === "confirmed" &&
-          !webhooks.some((w) => w.status === "delivered") && (
-            <div className="mt-5 flex justify-end border-t border-slate-100 pt-4">
-              <button
-                type="button"
-                onClick={() => void handleRetryWebhook()}
-                disabled={retryingWebhook}
-                className="btn-primary"
-              >
-                <Send className="h-4 w-4" aria-hidden="true" />
-                <span>{retryingWebhook ? "در حال ارسال..." : "ارسال مجدد وبهوک"}</span>
-              </button>
+        <section id="how-it-works" className="landing-section border-y border-slate-200 bg-slate-50">
+          <div className="landing-wrap">
+            <SectionTitle title="تأیید پرداخت در چهار گام" />
+            <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {steps.map(({ icon: Icon, title, text }, index) => (
+                <li key={title} className="rounded-2xl border border-slate-200 bg-white p-5">
+                  <div className="mb-4 flex items-center justify-between">
+                    <span className="landing-icon"><Icon className="size-5" aria-hidden="true" /></span>
+                    <span className="text-xs font-bold text-brand-800">گام {["۱", "۲", "۳", "۴"][index]}</span>
+                  </div>
+                  <h3 className="text-base font-extrabold">{title}</h3>
+                  <p className="mt-2 text-sm leading-7 text-slate-600">{text}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        <section id="features" className="landing-wrap landing-section">
+          <SectionTitle title="امکانات فنی" />
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {features.map(({ icon: Icon, title, text, wide, banks: showBanks }) => (
+              <article key={title} className={`min-w-0 rounded-2xl border p-5 sm:p-6 ${wide ? "border-brand-200 bg-brand-50 sm:col-span-2" : "border-slate-200 bg-slate-50"}`}>
+                <span className="landing-icon"><Icon className="size-5" aria-hidden="true" /></span>
+                <h3 className="mt-4 text-base font-extrabold">{title}</h3>
+                <p className="mt-2 text-sm leading-7 text-slate-700">{text}</p>
+                {showBanks && <ul aria-label="بانک‌های پشتیبانی‌شده" className="mt-4 flex flex-wrap gap-2">{banks.map((bank) => <li key={bank} className="rounded-lg border border-brand-200 bg-white px-2.5 py-1 text-xs font-bold text-brand-900">{bank}</li>)}</ul>}
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section id="integrations" className="landing-wrap pb-12 sm:pb-20">
+          <SectionTitle title="اتصال واریزیار به فروشگاه">با پلاگین ووکامرس یا از طریق <Ltr>REST API</Ltr> پرداخت بسازید و تأیید آن را دریافت کنید.</SectionTitle>
+          <Integrations />
+        </section>
+
+        <section id="security" className="landing-section landing-security">
+          <div className="landing-wrap">
+            <div className="mb-7 flex flex-wrap items-center gap-3">
+              <ShieldCheck className="size-8 text-emerald-200" aria-hidden="true" />
+              <h2 className="text-2xl font-extrabold text-white sm:text-4xl">امنیت و شفافیت حقوقی</h2>
             </div>
-          )}
-      </Modal>
-    </DashboardShell>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {security.map(({ icon: Icon, title, text }) => (
+                <article key={title} className="rounded-2xl border border-white/15 bg-white/5 p-5">
+                  <Icon className="size-5 text-emerald-200" aria-hidden="true" />
+                  <h3 className="mt-4 font-extrabold text-white">{title}</h3>
+                  <p className="mt-2 text-sm leading-7 text-slate-200">{text}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section id="faq" className="landing-wrap landing-section grid items-start gap-2 lg:grid-cols-[1fr_2fr] lg:gap-8">
+          <SectionTitle title="سوالات متداول" />
+          <Faq />
+        </section>
+
+        <section className="landing-wrap pb-12 sm:pb-20">
+          <div className="flex flex-wrap items-center justify-between gap-5 rounded-3xl border border-brand-200 bg-brand-50 p-5 sm:p-9">
+            <div>
+              <h2 className="text-xl font-extrabold sm:text-3xl">یک پرداخت آزمایشی را از ابتدا تا تأیید دنبال کنید</h2>
+              <p className="mt-2 text-sm leading-7 text-slate-700">داشبورد دمو، شبیه‌ساز بانکی و صف بررسی دستی را امتحان کنید.</p>
+            </div>
+            <div className="flex flex-wrap gap-2.5">
+              <Link href="/login" className="btn-primary">ورود به دموی زنده <ArrowUpLeft className="size-4" aria-hidden="true" /></Link>
+              <a href={apiDocs} className="btn-secondary"><Code2 className="size-4" aria-hidden="true" /> مشاهده داکیومنت API</a>
+            </div>
+          </div>
+        </section>
+      </main>
+      <footer className="border-t border-slate-200 bg-slate-50">
+        <div className="landing-wrap flex flex-wrap items-center justify-between gap-x-8 gap-y-2 py-6">
+          <div>
+            <Link href="/" className="inline-flex min-h-11 items-center gap-2 font-extrabold"><ShieldCheck className="size-5 text-brand-700" aria-hidden="true" /> واریزیار</Link>
+            <p className="text-xs leading-6 text-slate-600"><Ltr>BuildUp Challenge</Ltr> · دانشگاه صنعتی نوشیروانی بابل</p>
+          </div>
+          <nav aria-label="پیوندهای فوتر" className="flex flex-wrap gap-x-5 text-sm font-bold text-slate-700">
+            <Link href="/register" className="inline-flex min-h-11 items-center hover:text-brand-800">ثبت‌نام فروشنده</Link>
+            <Link href="/login" className="inline-flex min-h-11 items-center hover:text-brand-800">ورود فروشنده</Link>
+            <a href="https://github.com/MHTAHERII/varizyar-" className="inline-flex min-h-11 items-center gap-1.5 hover:text-brand-800"><GitFork className="size-4" aria-hidden="true" /> گیت‌هاب</a>
+          </nav>
+        </div>
+      </footer>
+    </div>
   );
 }

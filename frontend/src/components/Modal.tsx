@@ -1,11 +1,11 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 
 interface ModalProps {
   open: boolean;
-  title: string;
+  title: ReactNode;
   description?: string;
   onClose: () => void;
   children: ReactNode;
@@ -20,48 +20,47 @@ export function Modal({
   children,
   maxWidthClass = "max-w-lg",
 }: ModalProps) {
-  useEffect(() => {
-    if (!open) return;
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose]);
+  const panel = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const descriptionId = useId();
 
-  if (!open) return null;
+  useEffect(() => {
+    const dialog = panel.current;
+    if (!open || !dialog) return;
+    const trigger = document.activeElement;
+    dialog.showModal();
+    return () => {
+      dialog.close();
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true });
+    };
+  }, [open]);
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="modal-title"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+    <dialog
+      ref={panel}
+      aria-labelledby={titleId}
+      aria-describedby={description ? descriptionId : undefined}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
       }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+      className={`m-auto max-h-[90dvh] w-[calc(100%-2rem)] ${maxWidthClass} overflow-y-auto rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-elevated backdrop:bg-slate-900/50`}
     >
-      <div
-        className={`w-full ${maxWidthClass} max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-elevated`}
-      >
-        <div className="mb-4 flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
-          <div>
-            <h2 id="modal-title" className="text-lg font-bold text-slate-900">
-              {title}
-            </h2>
-            {description && <p className="mt-1 text-sm text-slate-500">{description}</p>}
+      {open && <div className="p-4 sm:p-6">
+        <div className="mb-4 flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
+          <div className="min-w-0 break-words">
+            <h2 id={titleId} className="text-lg font-bold">{title}</h2>
+            {description && <p id={descriptionId} className="mt-1 text-sm text-slate-600">{description}</p>}
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="بستن پنجره"
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-          >
-            <X className="h-5 w-5" aria-hidden="true" />
+          <button type="button" onClick={onClose} aria-label="بستن پنجره" className="grid size-11 shrink-0 place-items-center rounded-lg text-slate-600 hover:bg-slate-100">
+            <X className="size-5" aria-hidden="true" />
           </button>
         </div>
         {children}
-      </div>
-    </div>
+      </div>}
+    </dialog>
   );
 }

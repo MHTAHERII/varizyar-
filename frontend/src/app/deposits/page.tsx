@@ -10,6 +10,8 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { useAuth } from "@/components/AuthProvider";
+import { BankSmsText } from "@/components/BankSmsText";
 import { DashboardShell } from "@/components/DashboardShell";
 import { Modal } from "@/components/Modal";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -20,6 +22,7 @@ import type { Deposit, DepositStatus, SellerPayment } from "@/lib/types";
 type TabStatus = "all" | DepositStatus;
 
 export default function DepositsPage() {
+  const { seller } = useAuth();
   const [deposits, setDeposits] = useState<Deposit[]>([]);
   const [unmatchedCount, setUnmatchedCount] = useState(0);
   const [activeTab, setActiveTab] = useState<TabStatus>("unmatched");
@@ -55,8 +58,8 @@ export default function DepositsPage() {
   }, [activeTab]);
 
   useEffect(() => {
-    void loadDeposits();
-  }, [loadDeposits]);
+    if (seller) void loadDeposits();
+  }, [loadDeposits, seller]);
 
   async function openAssignModal(deposit: Deposit) {
     setAssignTarget(deposit);
@@ -163,15 +166,14 @@ export default function DepositsPage() {
       )}
 
       {/* Status filter tabs */}
-      <div className="mb-5 flex flex-wrap gap-2" role="tablist" aria-label="فیلتر واریزها">
+      <div className="mb-5 flex flex-wrap gap-2" role="group" aria-label="فیلتر واریزها">
         {tabs.map((tab) => {
           const active = activeTab === tab.key;
           return (
             <button
               key={tab.key}
               type="button"
-              role="tab"
-              aria-selected={active}
+              aria-pressed={active}
               onClick={() => setActiveTab(tab.key)}
               className={`rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${
                 active
@@ -231,11 +233,11 @@ export default function DepositsPage() {
                   <div className="tabular-fa mt-2.5 flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-500">
                     <span>زمان واریز (پیامک): {formatJalaliDateTime(dep.sms_time)}</span>
                     <span>زمان دریافت: {formatJalaliDateTime(dep.received_at)}</span>
-                    {dep.tracking_no && <span>پیگیری: {dep.tracking_no}</span>}
+                    {dep.tracking_no && <span>پیگیری: <bdi dir="ltr" className="inline-block break-all">{dep.tracking_no}</bdi></span>}
                   </div>
 
-                  <pre className="mt-3 whitespace-pre-wrap rounded-xl border border-slate-200/80 bg-slate-50 p-3 font-sans text-xs leading-6 text-slate-700">
-                    {dep.raw_text}
+                  <pre className="mt-3 whitespace-pre-wrap break-words rounded-xl border border-slate-200/80 bg-slate-50 p-3 font-sans text-xs leading-6 text-slate-700">
+                    <BankSmsText text={dep.raw_text} />
                   </pre>
                 </div>
 
@@ -305,7 +307,7 @@ export default function DepositsPage() {
                     />
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-slate-900" dir="ltr">
+                        <span className="inline-block break-all font-bold text-slate-900" dir="ltr">
                           #{p.order_ref}
                         </span>
                         <StatusBadge status={p.status} />

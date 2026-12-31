@@ -3,6 +3,7 @@
 import {
   FlaskConical,
   Inbox,
+  ExternalLink,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -12,7 +13,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 import { useAuth } from "./AuthProvider";
 import { formatNumberFa } from "@/lib/format";
@@ -26,13 +27,23 @@ export function DashboardShell({ children, unmatchedCount = 0 }: DashboardShellP
   const { seller, loading, logout } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mobileMenu = useRef<HTMLDialogElement>(null);
+  const closeMenu = () => mobileMenu.current?.close();
 
   useEffect(() => {
     if (!loading && !seller) {
       router.replace("/login");
     }
   }, [loading, seller, router]);
+
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const closeOnDesktop = (event: MediaQueryListEvent) => {
+      if (event.matches) mobileMenu.current?.close();
+    };
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => desktop.removeEventListener("change", closeOnDesktop);
+  }, []);
 
   if (loading || !seller) {
     return (
@@ -47,7 +58,7 @@ export function DashboardShell({ children, unmatchedCount = 0 }: DashboardShellP
 
   const navItems = [
     {
-      href: "/",
+      href: "/dashboard",
       label: "پرداخت‌ها و آمار",
       icon: LayoutDashboard,
       badge: null as number | null,
@@ -89,7 +100,7 @@ export function DashboardShell({ children, unmatchedCount = 0 }: DashboardShellP
     <div className="flex h-full flex-col">
       {/* Brand header */}
       <div className="flex items-center justify-between border-b border-slate-100 px-5 py-5">
-        <Link href="/" className="flex items-center gap-3" onClick={() => setMobileMenuOpen(false)}>
+        <Link href="/dashboard" className="flex items-center gap-3" onClick={closeMenu}>
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-700 text-white shadow-sm">
             <ShieldCheck className="h-5 w-5" aria-hidden="true" />
           </div>
@@ -100,9 +111,9 @@ export function DashboardShell({ children, unmatchedCount = 0 }: DashboardShellP
         </Link>
         <button
           type="button"
-          onClick={() => setMobileMenuOpen(false)}
+          onClick={closeMenu}
           aria-label="بستن منو"
-          className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 lg:hidden"
+          className="grid size-11 shrink-0 place-items-center rounded-lg text-slate-600 hover:bg-slate-100 lg:hidden"
         >
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
@@ -112,13 +123,14 @@ export function DashboardShell({ children, unmatchedCount = 0 }: DashboardShellP
       <nav aria-label="منوی اصلی" className="flex-1 space-y-1.5 px-3 py-4">
         {navItems.map((item) => {
           const isActive =
-            item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+            pathname === item.href;
           const Icon = item.icon;
           return (
             <Link
               key={item.href}
               href={item.href}
-              onClick={() => setMobileMenuOpen(false)}
+              aria-current={isActive ? "page" : undefined}
+              onClick={closeMenu}
               className={`flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
                 isActive
                   ? "bg-brand-50 font-semibold text-brand-800"
@@ -133,7 +145,7 @@ export function DashboardShell({ children, unmatchedCount = 0 }: DashboardShellP
                 <span>{item.label}</span>
               </span>
               {item.badge !== null && (
-                <span className="tabular-fa rounded-full bg-orange-600 px-2 py-0.5 text-xs font-bold text-white">
+                <span className="tabular-fa rounded-full bg-orange-700 px-2 py-0.5 text-xs font-bold text-white">
                   {formatNumberFa(item.badge)}
                 </span>
               )}
@@ -145,6 +157,10 @@ export function DashboardShell({ children, unmatchedCount = 0 }: DashboardShellP
             </Link>
           );
         })}
+        <Link href="/" className="flex min-h-11 items-center gap-3 rounded-xl px-3.5 text-sm text-slate-600 hover:bg-slate-100">
+          <ExternalLink className="h-4 w-4" aria-hidden="true" />
+          صفحه معرفی محصول
+        </Link>
       </nav>
 
       {/* Seller footer */}
@@ -185,9 +201,10 @@ export function DashboardShell({ children, unmatchedCount = 0 }: DashboardShellP
       <div className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 lg:hidden">
         <button
           type="button"
-          onClick={() => setMobileMenuOpen(true)}
+          onClick={() => mobileMenu.current?.showModal()}
           aria-label="باز کردن منو"
-          className="rounded-lg p-2 text-slate-700 hover:bg-slate-100"
+          aria-haspopup="dialog"
+          className="grid size-11 place-items-center rounded-lg text-slate-700 hover:bg-slate-100"
         >
           <Menu className="h-5 w-5" aria-hidden="true" />
         </button>
@@ -199,19 +216,16 @@ export function DashboardShell({ children, unmatchedCount = 0 }: DashboardShellP
       </div>
 
       {/* Mobile drawer */}
-      {mobileMenuOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-slate-900/50 lg:hidden"
-          onClick={() => setMobileMenuOpen(false)}
-        >
-          <div
-            className="fixed inset-y-0 right-0 w-72 bg-white shadow-elevated"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {SidebarContent}
-          </div>
-        </div>
-      )}
+      <dialog
+        ref={mobileMenu}
+        aria-label="منوی داشبورد"
+        className="fixed inset-y-0 end-auto start-0 m-0 h-dvh max-h-none w-72 max-w-full overflow-y-auto bg-white p-0 text-slate-900 shadow-elevated backdrop:bg-slate-900/50 lg:hidden"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) closeMenu();
+        }}
+      >
+        {SidebarContent}
+      </dialog>
 
       {/* Main workspace */}
       <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">

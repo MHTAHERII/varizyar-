@@ -18,7 +18,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (!loading && seller) {
-      router.replace("/");
+      router.replace("/dashboard");
     }
   }, [loading, seller, router]);
 
@@ -28,7 +28,7 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       await login(mobile, password);
-      router.replace("/");
+      router.replace("/dashboard");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "ورود ناموفق بود");
     } finally {
