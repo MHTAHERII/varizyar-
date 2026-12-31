@@ -1,5 +1,6 @@
 "use client";
 
+import { PanelSkeleton } from "@/components/Loading";
 import {
   AlertCircle,
   ArrowLeft,
@@ -144,6 +145,10 @@ export default function DashboardPage() {
     { key: "expired", label: "منقضی‌شده", icon: TimerOff },
   ];
 
+  if (loading) {
+    return <DashboardShell><PanelSkeleton section="dashboard" /></DashboardShell>;
+  }
+
   return (
     <DashboardShell unmatchedCount={stats?.unmatched_deposits_count ?? 0}>
       {/* Page header */}
@@ -267,9 +272,7 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {loading ? (
-          <p role="status" className="p-10 text-center text-sm text-slate-600">در حال دریافت پرداخت‌ها…</p>
-        ) : filteredPayments.length === 0 ? (
+        {filteredPayments.length === 0 ? (
           <div role="status" className="feature-sms p-6 text-center">
             <CardArt icon={ReceiptText} badge={Search} />
             <p className="mt-2 font-bold">پرداختی پیدا نشد</p>
@@ -374,7 +377,7 @@ export default function DashboardPage() {
         )}
 
         {webhooksLoading ? (
-          <p className="py-6 text-center text-sm text-slate-500">در حال دریافت تاریخچه وبهوک...</p>
+          <PanelSkeleton section="webhooks" />
         ) : webhooks.length === 0 ? (
           <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-sm text-slate-500">
             هنوز تلاشی برای ارسال وبهوک این پرداخت ثبت نشده است.

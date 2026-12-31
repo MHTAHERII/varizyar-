@@ -1,5 +1,6 @@
 "use client";
 
+import { PageLoader } from "@/components/Loading";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
@@ -43,6 +44,10 @@ export default function RegisterPage() {
       setError(err instanceof ApiError ? err.message : "ثبت‌نام ناموفق بود");
       setSubmitting(false);
     }
+  }
+
+  if (loading || submitting || seller) {
+    return <PageLoader label={seller ? "در حال آماده‌سازی پنل…" : submitting ? "در حال ساخت حساب…" : "در حال بررسی حساب…"} />;
   }
 
   return (
@@ -111,8 +116,8 @@ export default function RegisterPage() {
           />
         </div>
 
-        <button type="submit" disabled={submitting} className="btn-primary w-full">
-          {submitting ? "در حال ساخت حساب..." : "ایجاد حساب فروشنده"}
+        <button type="submit" className="btn-primary w-full">
+          ایجاد حساب فروشنده
         </button>
       </form>
 

@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="fa" dir="rtl" className={vazirmatn.variable}>
+    <html data-scroll-behavior="smooth" lang="fa" dir="rtl" className={vazirmatn.variable}>
       <body className="font-sans">
         <AuthProvider>{children}</AuthProvider>
       </body>

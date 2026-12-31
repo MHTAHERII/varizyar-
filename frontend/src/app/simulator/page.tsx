@@ -1,5 +1,6 @@
 "use client";
 
+import { PanelSkeleton } from "@/components/Loading";
 import { BankLogo } from "@/components/BankLogo";
 import { CardSelect } from "@/components/CardSelect";
 import {
@@ -51,6 +52,7 @@ export default function SimulatorPage() {
   const [customTextEnabled, setCustomTextEnabled] = useState(false);
   const [customText, setCustomText] = useState("");
 
+  const [initializing, setInitializing] = useState(true);
   const [sending, setSending] = useState(false);
   const [lastResult, setLastResult] = useState<{
     result: SimulatorSendResult;
@@ -71,13 +73,13 @@ export default function SimulatorPage() {
       setBanks(bankList);
       setCards(cardList);
       setOpenPayments([...pending, ...expired].filter((p) => !p.deposit_id).slice(0, 6));
-      if (cardList.length > 0 && !cardId) {
-        setCardId(cardList[0].id);
-      }
+      setCardId((current) => current || cardList[0]?.id || "");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "خطا در بارگذاری پنل شبیه‌ساز");
+    } finally {
+      setInitializing(false);
     }
-  }, [seller?.is_demo, cardId]);
+  }, [seller?.is_demo]);
 
   useEffect(() => {
     if (seller?.is_demo) void loadBootstrap();
@@ -180,6 +182,10 @@ export default function SimulatorPage() {
         </div>
       </DashboardShell>
     );
+  }
+
+  if (initializing) {
+    return <DashboardShell><PanelSkeleton section="simulator" /></DashboardShell>;
   }
 
   const scenarios: { key: SimulationScenario; label: string }[] = [

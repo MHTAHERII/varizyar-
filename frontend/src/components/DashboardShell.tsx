@@ -15,6 +15,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
 
+import { PageLoader } from "./Loading";
 import { BrandLogo } from "@/components/BrandLogo";
 import { useAuth } from "./AuthProvider";
 import { formatNumberFa } from "@/lib/format";
@@ -47,14 +48,7 @@ export function DashboardShell({ children, unmatchedCount = 0 }: DashboardShellP
   }, []);
 
   if (loading || !seller) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50">
-        <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-6 py-4 shadow-card">
-          <span className="h-5 w-5 animate-spin rounded-full border-2 border-brand-600 border-t-transparent" />
-          <span className="text-sm font-medium text-slate-700">در حال بارگذاری داشبورد...</span>
-        </div>
-      </div>
-    );
+    return <PageLoader label={loading ? "در حال بررسی حساب…" : "در حال انتقال به صفحهٔ ورود…"} />;
   }
 
   const navItems = [

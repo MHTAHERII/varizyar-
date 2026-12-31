@@ -1,5 +1,6 @@
 "use client";
 
+import { PanelSkeleton } from "@/components/Loading";
 import { BankCardFace } from "@/components/BankCardFace";
 import { BankLogo } from "@/components/BankLogo";
 import { CardSelect } from "@/components/CardSelect";
@@ -314,9 +315,7 @@ export default function SettingsPage() {
       )}
 
       {loading ? (
-        <div className="card-surface p-10 text-center text-sm text-slate-500">
-          در حال بارگذاری تنظیمات...
-        </div>
+        <PanelSkeleton section="settings" />
       ) : (
         <div className="space-y-8">
           {/* SECTION 1: CARDS */}

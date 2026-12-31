@@ -1,5 +1,6 @@
 "use client";
 
+import { PageLoader } from "@/components/Loading";
 import { FlaskConical } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -29,10 +30,8 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       await login(mobile, password);
-      router.replace("/dashboard");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "ورود ناموفق بود");
-    } finally {
       setSubmitting(false);
     }
   }
@@ -41,6 +40,10 @@ export default function LoginPage() {
     setMobile("09120000000");
     setPassword("Demo1234!");
     setError(null);
+  }
+
+  if (loading || submitting || seller) {
+    return <PageLoader label={seller ? "در حال آماده‌سازی پنل…" : submitting ? "در حال ورود…" : "در حال بررسی حساب…"} />;
   }
 
   return (
@@ -87,8 +90,8 @@ export default function LoginPage() {
           />
         </div>
 
-        <button type="submit" disabled={submitting} className="btn-primary w-full">
-          {submitting ? "در حال ورود..." : "ورود به داشبورد"}
+        <button type="submit" className="btn-primary w-full">
+          ورود به داشبورد
         </button>
       </form>
 

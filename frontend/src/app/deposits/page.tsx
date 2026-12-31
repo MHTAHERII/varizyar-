@@ -1,5 +1,6 @@
 "use client";
 
+import { PanelSkeleton } from "@/components/Loading";
 import { BankLogo } from "@/components/BankLogo";
 import {
   AlertCircle,
@@ -193,9 +194,7 @@ export default function DepositsPage() {
 
       {/* Deposits list */}
       {loading ? (
-        <div className="card-surface p-12 text-center text-sm text-slate-500">
-          در حال دریافت لیست واریزها...
-        </div>
+        <PanelSkeleton section="deposits" />
       ) : deposits.length === 0 ? (
         <div className="dashboard-panel feature-review p-8 text-center">
           <CardArt icon={Inbox} badge={Search} />
