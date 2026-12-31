@@ -178,6 +178,48 @@
   left: -3%;
 }
 
+/* Perforations at the tear line reveal the dark panel underneath. */
+.payment-ticket {
+  @apply rounded-2xl px-3 pt-4 text-brand-900 sm:px-5;
+  background:
+    repeating-radial-gradient(ellipse 52% 85% at 15% 50%, transparent 0 5px, #04785712 6px, transparent 7px),
+    linear-gradient(110deg, #97ebcb, #dcffee 45%, #f5fffa);
+  mask: radial-gradient(circle 7px at 0 calc(100% - 44px), transparent 98%, black)
+    left / 51% 100% no-repeat,
+    radial-gradient(circle 7px at 100% calc(100% - 44px), transparent 98%, black)
+    right / 51% 100% no-repeat;
+}
+
+.ticket-stub {
+  @apply h-11 border-t border-dashed border-brand-700/40;
+}
+
+.ticket-coins {
+  @apply relative me-2 grid h-16 w-20 shrink-0 place-items-center sm:me-6 sm:w-24;
+}
+
+.ticket-coins::before,
+.ticket-coin {
+  @apply absolute grid size-14 place-items-center rounded-full;
+  background: linear-gradient(135deg, #fff4ad, #ffbf3e 48%, #ffe994 78%);
+  border: 2px solid #fff2aa;
+  box-shadow: 0 2px #e69918, 0 4px #b96c0d, 0 9px 10px #75500e40;
+}
+
+.ticket-coins::before {
+  content: "";
+  transform: translate(10px, 6px) rotate(15deg) scaleY(.85);
+}
+
+.ticket-coin {
+  transform: translate(-7px, -4px) rotate(-17deg);
+}
+
+.ticket-coin svg {
+  @apply size-11 rounded-full border-2 border-amber-600/60 p-2 text-amber-800;
+  box-shadow: inset 0 2px 3px #ad580657, 0 1px #fff4b8;
+}
+
 .landing-security {
   background: radial-gradient(ellipse at 0 100%, #075e49, transparent 55%), #102e25;
 }
