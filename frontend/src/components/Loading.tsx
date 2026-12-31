@@ -1,4 +1,15 @@
+import { RefreshCw } from "lucide-react";
+
 import { BrandLogo } from "./BrandLogo";
+
+export function ButtonSpinner({ className = "size-4" }: { className?: string }) {
+  return (
+    <RefreshCw
+      className={`shrink-0 motion-safe:animate-spin ${className}`}
+      aria-hidden="true"
+    />
+  );
+}
 
 export function PageLoader({ label = "در حال آماده‌سازی صفحه…" }: { label?: string }) {
   return (

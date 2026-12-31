@@ -1,6 +1,6 @@
 "use client";
 
-import { PanelSkeleton } from "@/components/Loading";
+import { ButtonSpinner, PanelSkeleton } from "@/components/Loading";
 import { BankCardFace } from "@/components/BankCardFace";
 import { BankLogo } from "@/components/BankLogo";
 import { CardSelect } from "@/components/CardSelect";
@@ -49,6 +49,7 @@ export default function SettingsPage() {
   const [stores, setStores] = useState<Store[]>([]);
   const [tokens, setTokens] = useState<DeviceToken[]>([]);
   const [revealedCards, setRevealedCards] = useState<Record<string, string>>({});
+  const [revealingCardId, setRevealingCardId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -131,11 +132,14 @@ export default function SettingsPage() {
       });
       return;
     }
+    setRevealingCardId(cardId);
     try {
       const detail = await api.getCard(cardId);
       setRevealedCards((prev) => ({ ...prev, [cardId]: detail.card_number }));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "خطا در دریافت شماره کارت");
+    } finally {
+      setRevealingCardId(null);
     }
   }
 
@@ -350,16 +354,20 @@ export default function SettingsPage() {
                     </button>
                     <button
                       type="button"
+                      disabled={revealingCardId === card.id}
+                      aria-busy={revealingCardId === card.id}
                       onClick={() => void toggleRevealCard(card.id)}
                       aria-label={fullNum ? "مخفی کردن شماره کارت" : "نمایش شماره کامل کارت"}
-                      className="hover:bg-slate-50 hover:text-brand-800"
+                      className="hover:bg-slate-50 hover:text-brand-800 disabled:opacity-60"
                     >
-                      {fullNum ? (
+                      {revealingCardId === card.id ? (
+                        <ButtonSpinner />
+                      ) : fullNum ? (
                         <EyeOff className="h-4 w-4" aria-hidden="true" />
                       ) : (
                         <Eye className="h-4 w-4" aria-hidden="true" />
                       )}
-                      {fullNum ? "پنهان" : "نمایش"}
+                      {revealingCardId === card.id ? "در حال نمایش..." : fullNum ? "پنهان" : "نمایش"}
                     </button>
                     <button
                       type="button"
@@ -437,9 +445,10 @@ export default function SettingsPage() {
               <button
                 type="submit"
                 disabled={savingCard || Boolean(numberError) || digits.length !== 16 || holderName.trim().length < 2}
+                aria-busy={savingCard}
                 className="btn-primary sm:col-span-2 sm:justify-self-start"
               >
-                <Plus className="h-4 w-4" aria-hidden="true" />
+                {savingCard ? <ButtonSpinner /> : <Plus className="h-4 w-4" aria-hidden="true" />}
                 <span>{savingCard ? "در حال ثبت..." : "افزودن کارت مقصد"}</span>
               </button>
             </form>
@@ -635,9 +644,10 @@ export default function SettingsPage() {
               <button
                 type="submit"
                 disabled={savingStore || cards.length === 0}
+                aria-busy={savingStore}
                 className="btn-primary"
               >
-                <Plus className="h-4 w-4" aria-hidden="true" />
+                {savingStore ? <ButtonSpinner /> : <Plus className="h-4 w-4" aria-hidden="true" />}
                 <span>{savingStore ? "در حال ساخت..." : "ایجاد فروشگاه"}</span>
               </button>
             </form>
@@ -749,8 +759,8 @@ export default function SettingsPage() {
                 onChange={(e) => setDeviceName(e.target.value)}
                 className="input-field flex-1"
               />
-              <button type="submit" disabled={savingToken} className="btn-primary shrink-0">
-                <Plus className="h-4 w-4" aria-hidden="true" />
+              <button type="submit" disabled={savingToken} aria-busy={savingToken} className="btn-primary shrink-0">
+                {savingToken ? <ButtonSpinner /> : <Plus className="h-4 w-4" aria-hidden="true" />}
                 <span>{savingToken ? "در حال ساخت..." : "تولید توکن دستگاه جدید"}</span>
               </button>
             </form>
@@ -776,7 +786,10 @@ export default function SettingsPage() {
               </label>
               <div className="flex flex-wrap justify-end gap-2.5">
                 <button type="button" onClick={() => setEditingCard(null)} className="btn-secondary">انصراف</button>
-                <button type="submit" className="btn-primary">{updatingCard ? "در حال ذخیره..." : "ذخیره تغییرات کارت"}</button>
+                <button type="submit" aria-busy={updatingCard} className="btn-primary">
+                  {updatingCard && <ButtonSpinner />}
+                  <span>{updatingCard ? "در حال ذخیره..." : "ذخیره تغییرات کارت"}</span>
+                </button>
               </div>
             </fieldset>
           </form>
@@ -841,13 +854,15 @@ export default function SettingsPage() {
           <div className="flex justify-end gap-2.5 pt-2">
             <button
               type="button"
+              disabled={updatingStore}
               onClick={() => setEditingStore(null)}
               className="btn-secondary"
             >
               انصراف
             </button>
-            <button type="submit" disabled={updatingStore} className="btn-primary">
-              {updatingStore ? "در حال ذخیره..." : "ذخیره تغییرات"}
+            <button type="submit" disabled={updatingStore} aria-busy={updatingStore} className="btn-primary">
+              {updatingStore && <ButtonSpinner />}
+              <span>{updatingStore ? "در حال ذخیره..." : "ذخیره تغییرات"}</span>
             </button>
           </div>
         </form>
@@ -905,6 +920,7 @@ export default function SettingsPage() {
         <div className="mt-4 flex justify-end gap-2.5">
           <button
             type="button"
+            disabled={confirmBusy}
             onClick={() => setConfirmAction(null)}
             className="btn-secondary"
           >
@@ -913,10 +929,12 @@ export default function SettingsPage() {
           <button
             type="button"
             disabled={confirmBusy}
+            aria-busy={confirmBusy}
             onClick={() => void executeConfirmAction()}
             className="btn-danger"
           >
-            {confirmBusy ? "در حال انجام..." : confirmAction?.confirmLabel}
+            {confirmBusy && <ButtonSpinner />}
+            <span>{confirmBusy ? "در حال انجام..." : confirmAction?.confirmLabel}</span>
           </button>
         </div>
       </Modal>

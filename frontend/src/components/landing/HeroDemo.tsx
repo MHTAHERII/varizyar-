@@ -1,6 +1,7 @@
 "use client";
 
 import { BankLogo } from "@/components/BankLogo";
+import { ButtonSpinner } from "@/components/Loading";
 import { Banknote, Check, Coins, ReceiptText, Sparkle, Clock3, Inbox, Play, RotateCcw, Webhook } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -101,11 +102,33 @@ export function HeroDemo() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 pt-1">
-          <button type="button" disabled={isRunning} onClick={() => simulate("exact")} className="btn-primary flex-1 border border-emerald-300/25">
-            {stage === "done" && !isWrong ? <><RotateCcw className="size-4" aria-hidden="true" /> شبیه‌سازی مجدد</> : <><Play className="size-4 shrink-0" aria-hidden="true" /> شبیه‌سازی واریز ۵۰۰٬۱۳۷ تومان</>}
+          <button
+            type="button"
+            disabled={isRunning}
+            aria-busy={isRunning && !isWrong}
+            onClick={() => simulate("exact")}
+            className="btn-primary flex-1 border border-emerald-300/25"
+          >
+            {isRunning && !isWrong ? (
+              <><ButtonSpinner /> در حال شبیه‌سازی…</>
+            ) : stage === "done" && !isWrong ? (
+              <><RotateCcw className="size-4" aria-hidden="true" /> شبیه‌سازی مجدد</>
+            ) : (
+              <><Play className="size-4 shrink-0" aria-hidden="true" /> شبیه‌سازی واریز ۵۰۰٬۱۳۷ تومان</>
+            )}
           </button>
-          <button type="button" disabled={isRunning} onClick={() => simulate("wrong")} className="btn-secondary flex-1">
-            تست مبلغ اشتباه (۵۰۰٬۰۰۰ تومان)
+          <button
+            type="button"
+            disabled={isRunning}
+            aria-busy={isRunning && isWrong}
+            onClick={() => simulate("wrong")}
+            className="btn-secondary flex-1"
+          >
+            {isRunning && isWrong ? (
+              <><ButtonSpinner /> در حال بررسی…</>
+            ) : (
+              "تست مبلغ اشتباه (۵۰۰٬۰۰۰ تومان)"
+            )}
           </button>
         </div>
         <p className="text-center text-[11px] text-slate-300">مبالغ و پیامک‌ها نمونه‌اند و تراکنشی انجام نمی‌شود.</p>

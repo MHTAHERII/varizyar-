@@ -1,6 +1,6 @@
 "use client";
 
-import { PanelSkeleton } from "@/components/Loading";
+import { ButtonSpinner, PanelSkeleton } from "@/components/Loading";
 import { BankLogo } from "@/components/BankLogo";
 import {
   AlertCircle,
@@ -38,6 +38,7 @@ export default function DepositsPage() {
   // Assign modal state
   const [assignTarget, setAssignTarget] = useState<Deposit | null>(null);
   const [candidatePayments, setCandidatePayments] = useState<SellerPayment[]>([]);
+  const [loadingCandidates, setLoadingCandidates] = useState(false);
   const [selectedPaymentId, setSelectedPaymentId] = useState<string>("");
   const [assignSubmitting, setAssignSubmitting] = useState(false);
 
@@ -68,7 +69,9 @@ export default function DepositsPage() {
 
   async function openAssignModal(deposit: Deposit) {
     setAssignTarget(deposit);
+    setCandidatePayments([]);
     setSelectedPaymentId("");
+    setLoadingCandidates(true);
     setNotice(null);
     try {
       const [pending, expired] = await Promise.all([
@@ -87,6 +90,8 @@ export default function DepositsPage() {
       }
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "خطا در دریافت پرداخت‌های قابل تخصیص");
+    } finally {
+      setLoadingCandidates(false);
     }
   }
 
@@ -144,9 +149,15 @@ export default function DepositsPage() {
             واریزهایی که مبلغ اشتباه، زمان ناخوانا یا چند نامزد داشته‌اند اینجا منتظر تصمیم شما هستند
           </p>
         </div>
-        <button type="button" onClick={() => void loadDeposits()} className="btn-secondary">
-          <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} aria-hidden="true" />
-          <span>بروزرسانی</span>
+        <button
+          type="button"
+          disabled={loading}
+          aria-busy={loading}
+          onClick={() => void loadDeposits()}
+          className="btn-secondary"
+        >
+          <RefreshCw className={`h-4 w-4 ${loading ? "motion-safe:animate-spin" : ""}`} aria-hidden="true" />
+          <span>{loading ? "در حال بروزرسانی..." : "بروزرسانی"}</span>
         </button>
       </div>
 
@@ -283,7 +294,9 @@ export default function DepositsPage() {
         }
         maxWidthClass="max-w-xl"
       >
-        {candidatePayments.length === 0 ? (
+        {loadingCandidates ? (
+          <PanelSkeleton section="webhooks" />
+        ) : candidatePayments.length === 0 ? (
           <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-sm text-slate-600">
             هیچ پرداخت «در انتظار» یا «منقضی‌شده» بدون واریز برای تخصیص وجود ندارد.
           </div>
@@ -345,6 +358,7 @@ export default function DepositsPage() {
         <div className="mt-6 flex items-center justify-end gap-2.5 border-t border-slate-100 pt-4">
           <button
             type="button"
+            disabled={assignSubmitting}
             onClick={() => setAssignTarget(null)}
             className="btn-secondary"
           >
@@ -352,11 +366,13 @@ export default function DepositsPage() {
           </button>
           <button
             type="button"
-            disabled={!selectedPaymentId || assignSubmitting}
+            disabled={!selectedPaymentId || assignSubmitting || loadingCandidates}
+            aria-busy={assignSubmitting}
             onClick={() => void confirmAssign()}
             className="btn-primary"
           >
-            {assignSubmitting ? "در حال تأیید..." : "تأیید تخصیص و ارسال وبهوک"}
+            {assignSubmitting && <ButtonSpinner />}
+            <span>{assignSubmitting ? "در حال تأیید..." : "تأیید تخصیص و ارسال وبهوک"}</span>
           </button>
         </div>
       </Modal>
@@ -364,7 +380,7 @@ export default function DepositsPage() {
       {/* Reject Confirmation Modal */}
       <Modal
         open={rejectTarget !== null}
-        onClose={() => setRejectTarget(null)}
+        onClose={() => { if (!rejectSubmitting) setRejectTarget(null); }}
         title="رد کردن واریز بدون تطبیق"
         description="پس از رد کردن، این واریز به وضعیت rejected می‌رود و دیگر قابل تخصیص نخواهد بود."
       >
@@ -374,16 +390,23 @@ export default function DepositsPage() {
           </div>
         )}
         <div className="mt-5 flex justify-end gap-2.5">
-          <button type="button" onClick={() => setRejectTarget(null)} className="btn-secondary">
+          <button
+            type="button"
+            disabled={rejectSubmitting}
+            onClick={() => setRejectTarget(null)}
+            className="btn-secondary"
+          >
             انصراف
           </button>
           <button
             type="button"
             disabled={rejectSubmitting}
+            aria-busy={rejectSubmitting}
             onClick={() => void confirmReject()}
             className="btn-danger"
           >
-            {rejectSubmitting ? "در حال ثبت..." : "بله، این واریز رد شود"}
+            {rejectSubmitting && <ButtonSpinner />}
+            <span>{rejectSubmitting ? "در حال ثبت..." : "بله، این واریز رد شود"}</span>
           </button>
         </div>
       </Modal>

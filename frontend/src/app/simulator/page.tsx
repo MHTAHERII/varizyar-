@@ -1,6 +1,6 @@
 "use client";
 
-import { PanelSkeleton } from "@/components/Loading";
+import { ButtonSpinner, PanelSkeleton } from "@/components/Loading";
 import { BankLogo } from "@/components/BankLogo";
 import { CardSelect } from "@/components/CardSelect";
 import {
@@ -397,10 +397,11 @@ export default function SimulatorPage() {
             <button
               type="button"
               disabled={sending || parsedAmount < 1}
+              aria-busy={sending}
               onClick={() => void handleSend()}
               className="btn-primary w-full py-3 text-base"
             >
-              <Send className="h-4 w-4" aria-hidden="true" />
+              {sending ? <ButtonSpinner /> : <Send className="h-4 w-4" aria-hidden="true" />}
               <span>{sending ? "در حال ارسال پیامک..." : "ارسال پیامک بانکی به سیستم"}</span>
             </button>
           </div>

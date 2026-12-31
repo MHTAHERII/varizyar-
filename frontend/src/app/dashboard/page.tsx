@@ -1,6 +1,6 @@
 "use client";
 
-import { PanelSkeleton } from "@/components/Loading";
+import { ButtonSpinner, PanelSkeleton } from "@/components/Loading";
 import {
   AlertCircle,
   ArrowLeft,
@@ -181,13 +181,14 @@ export default function DashboardPage() {
             type="button"
             onClick={() => void loadData(false)}
             disabled={refreshing}
+            aria-busy={refreshing}
             className="btn-secondary"
           >
             <RefreshCw
-              className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`}
+              className={`h-4 w-4 ${refreshing ? "motion-safe:animate-spin" : ""}`}
               aria-hidden="true"
             />
-            <span>بروزرسانی</span>
+            <span>{refreshing ? "در حال بروزرسانی..." : "بروزرسانی"}</span>
           </button>
         </div>
       </div>
@@ -424,9 +425,10 @@ export default function DashboardPage() {
                 type="button"
                 onClick={() => void handleRetryWebhook()}
                 disabled={retryingWebhook}
+                aria-busy={retryingWebhook}
                 className="btn-primary"
               >
-                <Send className="h-4 w-4" aria-hidden="true" />
+                {retryingWebhook ? <ButtonSpinner /> : <Send className="h-4 w-4" aria-hidden="true" />}
                 <span>{retryingWebhook ? "در حال ارسال..." : "ارسال مجدد وبهوک"}</span>
               </button>
             </div>
