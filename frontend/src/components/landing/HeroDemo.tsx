@@ -1,6 +1,7 @@
 "use client";
 
-import { Check, ChevronLeft, CircleDollarSign, Clock3, Inbox, MessageSquare, Play, RotateCcw, Webhook } from "lucide-react";
+import { BankLogo } from "@/components/BankLogo";
+import { Banknote, Check, Coins, ReceiptText, Sparkle, Clock3, Inbox, Play, RotateCcw, Webhook } from "lucide-react";
 import { useEffect, useState } from "react";
 
 export function HeroDemo() {
@@ -29,7 +30,7 @@ export function HeroDemo() {
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/15 px-4 py-4 sm:px-6">
         <div className="flex items-center gap-2.5">
           <span className="grid size-9 place-items-center rounded-lg bg-emerald-300/15 text-emerald-200">
-            <CircleDollarSign className="size-5" aria-hidden="true" />
+            <Banknote className="size-5" aria-hidden="true" />
           </span>
           <div>
             <h2 id="demo-heading" className="text-sm font-bold text-white">شبیه‌ساز تأیید پرداخت</h2>
@@ -42,26 +43,46 @@ export function HeroDemo() {
       </div>
 
       <div className="space-y-3 p-4 sm:p-6">
-        <div className="rounded-2xl bg-white p-3.5 text-slate-900 sm:p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-            <div className="flex items-center gap-2 text-xs font-bold">
-              سفارش ووکامرس <bdi dir="ltr" className="landing-ltr font-mono text-slate-600">#WC-1042</bdi>
+        <div className="payment-ticket">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-xs font-bold">
+              <ReceiptText className="size-4" aria-hidden="true" />
+              سفارش ووکامرس <bdi dir="ltr" className="landing-ltr font-mono">#WC-1042</bdi>
             </div>
-            <span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-bold ${stage === "done" && !isWrong ? "bg-brand-50 text-brand-800" : "bg-amber-50 text-amber-900"}`}>
-              {stage === "done" && !isWrong ? <><Check className="size-3" aria-hidden="true" /> تأییدشده <bdi dir="ltr" className="landing-ltr">Processing</bdi></> : <><Clock3 className="size-3" aria-hidden="true" /> در انتظار</>}
+            <span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-bold ${stage === "done" && !isWrong ? "bg-brand-800 text-white" : "bg-amber-100 text-amber-950"}`}>
+              {stage === "done" && !isWrong ? (
+                <><Check className="size-3" aria-hidden="true" /> تأییدشده <bdi dir="ltr" className="landing-ltr">Processing</bdi></>
+              ) : (
+                <><Clock3 className="size-3" aria-hidden="true" /> در انتظار</>
+              )}
             </span>
           </div>
-          <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-xs sm:gap-4">
-            <div className="text-slate-600">مبلغ پایه <strong className="mt-1 block text-sm text-slate-900 sm:text-base">۵۰۰٬۰۰۰ تومان</strong></div>
-            <ChevronLeft className="size-4 text-slate-500" aria-hidden="true" />
-            <div className="rounded-xl bg-brand-50 px-2.5 py-2 text-brand-800">مبلغ یکتای سفارش <strong className="mt-1 block text-sm sm:text-base">۵۰۰٬۱۳۷ تومان</strong></div>
+          <div className="my-4 flex items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-medium text-brand-800">مبلغ یکتای سفارش</p>
+              <p className="mt-1 flex items-baseline gap-2 font-bold">
+                <strong className="text-3xl font-extrabold sm:text-4xl">۵۰۰٬۱۳۷</strong>
+                <span className="text-sm">تومان</span>
+              </p>
+            </div>
+            <div className="ticket-coins" aria-hidden="true">
+              <span className="ticket-coin"><Coins /></span>
+              <Sparkle className="absolute -right-1 top-1 size-4 fill-current text-brand-700" />
+              <Sparkle className="absolute -left-1 bottom-2 size-3 fill-current text-brand-700" />
+            </div>
+          </div>
+          <div className="ticket-stub flex flex-wrap items-center justify-between gap-1 text-xs">
+            <span>مبلغ پایه <strong>۵۰۰٬۰۰۰ تومان</strong></span>
+            <span className="flex items-center gap-1 font-bold text-brand-800">
+              <bdi className="inline-block" dir="ltr">+۱۳۷</bdi> تومان برای تطبیق
+            </span>
           </div>
         </div>
 
         <div className="grid gap-2.5 sm:grid-cols-2" aria-live="polite" aria-atomic="true">
           <div className="rounded-xl border border-white/15 bg-white/5 p-3 text-xs leading-5 text-slate-200">
             <span className="mb-1.5 flex items-center gap-2 font-bold text-white">
-              <MessageSquare className="size-4 text-emerald-200" aria-hidden="true" /> پیامک بانک ملی
+              <span className="rounded-md bg-white p-0.5"><BankLogo bank="ملی" size={18} /></span> پیامک بانک ملی
             </span>
             {smsReceived ? (
               <span className="demo-enter">واریز {isWrong ? "۵٬۰۰۰٬۰۰۰" : "۵٬۰۰۱٬۳۷۰"} ریال به کارت <bdi dir="ltr" className="landing-ltr">۶۰۳۷****۴۴۵۵</bdi></span>

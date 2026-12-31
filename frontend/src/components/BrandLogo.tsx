@@ -1,14 +1,17 @@
-interface BrandLogoProps {
-  className?: string;
-}
+import Image from "next/image";
 
-export function BrandLogo({ className = "h-10 w-10" }: BrandLogoProps) {
+import logo from "@/app/icon.png";
+
+export function BrandLogo({ size = 40 }: { size?: number }) {
   return (
-    <img
-      src="/logo-3d.png"
-      alt="لوگوی واریزیار"
-      className={`select-none object-contain drop-shadow-[0_6px_12px_rgba(4,120,87,0.28)] ${className}`}
+    <Image
+      src={logo}
+      width={size}
+      height={size}
+      alt=""
+      unoptimized
       draggable={false}
+      className="shrink-0 select-none drop-shadow-sm"
     />
   );
 }

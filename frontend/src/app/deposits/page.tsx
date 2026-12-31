@@ -1,9 +1,12 @@
 "use client";
 
+import { BankLogo } from "@/components/BankLogo";
 import {
   AlertCircle,
   CheckCircle2,
   Link2,
+  Inbox,
+  Search,
   MessageSquareText,
   RefreshCw,
   Trash2,
@@ -12,6 +15,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useAuth } from "@/components/AuthProvider";
 import { BankSmsText } from "@/components/BankSmsText";
+import { CardArt } from "@/components/CardArt";
 import { DashboardShell } from "@/components/DashboardShell";
 import { Modal } from "@/components/Modal";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -193,8 +197,8 @@ export default function DepositsPage() {
           در حال دریافت لیست واریزها...
         </div>
       ) : deposits.length === 0 ? (
-        <div className="card-surface p-12 text-center">
-          <MessageSquareText className="mx-auto h-10 w-10 text-slate-300" aria-hidden="true" />
+        <div className="dashboard-panel feature-review p-8 text-center">
+          <CardArt icon={Inbox} badge={Search} />
           <p className="mt-3 text-base font-semibold text-slate-700">
             {activeTab === "unmatched"
               ? "صف بررسی دستی خالی است"
@@ -207,17 +211,18 @@ export default function DepositsPage() {
       ) : (
         <div className="space-y-4">
           {deposits.map((dep) => (
-            <article key={dep.id} className="card-surface p-5">
+            <article key={dep.id} className={`dashboard-panel p-4 sm:p-5 ${dep.status === "unmatched" ? "feature-review" : "feature-sms"}`}>
               <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2.5">
+                    <CardArt icon={MessageSquareText} badge={dep.status === "unmatched" ? Search : Inbox} />
                     <StatusBadge status={dep.status} />
                     <span className="tabular-fa text-lg font-extrabold text-slate-900">
                       {dep.amount > 0 ? formatToman(dep.amount) : "غیرمالی / بدون مبلغ"}
                     </span>
                     {dep.bank && (
                       <span className="rounded-lg bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
-                        بانک {dep.bank}
+                        <BankLogo bank={dep.bank} size={20} /> بانک {dep.bank}
                       </span>
                     )}
                     {dep.last4 && (

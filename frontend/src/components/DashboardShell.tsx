@@ -8,14 +8,15 @@ import {
   LogOut,
   Menu,
   Settings,
+  Store,
   X,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
 
+import { BrandLogo } from "@/components/BrandLogo";
 import { useAuth } from "./AuthProvider";
-import { BrandLogo } from "./BrandLogo";
 import { formatNumberFa } from "@/lib/format";
 
 interface DashboardShellProps {
@@ -61,6 +62,7 @@ export function DashboardShell({ children, unmatchedCount = 0 }: DashboardShellP
       href: "/dashboard",
       label: "پرداخت‌ها و آمار",
       icon: LayoutDashboard,
+      theme: "retry",
       badge: null as number | null,
       tag: null as string | null,
     },
@@ -68,6 +70,7 @@ export function DashboardShell({ children, unmatchedCount = 0 }: DashboardShellP
       href: "/deposits",
       label: "صف بررسی دستی",
       icon: Inbox,
+      theme: "review",
       badge: unmatchedCount > 0 ? unmatchedCount : null,
       tag: null as string | null,
     },
@@ -75,6 +78,7 @@ export function DashboardShell({ children, unmatchedCount = 0 }: DashboardShellP
       href: "/settings",
       label: "کارت، فروشگاه و کلیدها",
       icon: Settings,
+      theme: "sms",
       badge: null as number | null,
       tag: null as string | null,
     },
@@ -84,6 +88,7 @@ export function DashboardShell({ children, unmatchedCount = 0 }: DashboardShellP
             href: "/simulator",
             label: "شبیه‌ساز بانک",
             icon: FlaskConical,
+            theme: "demo",
             badge: null as number | null,
             tag: "دمو",
           },
@@ -97,14 +102,14 @@ export function DashboardShell({ children, unmatchedCount = 0 }: DashboardShellP
   }
 
   const SidebarContent = (
-    <div className="flex h-full flex-col">
+    <div className="seller-sidebar flex min-h-full flex-col">
       {/* Brand header */}
-      <div className="flex items-center justify-between border-b border-slate-100 px-5 py-5">
-        <Link href="/dashboard" className="flex items-center gap-3" onClick={closeMenu}>
-          <BrandLogo className="h-10 w-10 shrink-0" />
+      <div className="flex items-center justify-between border-b border-brand-700/10 px-4 py-6">
+        <Link href="/dashboard" className="flex items-center gap-3 rounded-xl" onClick={closeMenu}>
+          <BrandLogo size={46} />
           <div>
-            <div className="text-base font-extrabold tracking-tight text-slate-900">واریزیار</div>
-            <div className="text-xs text-slate-500">تأیید خودکار کارت‌به‌کارت</div>
+            <div className="text-xl font-extrabold text-brand-900">واریزیار</div>
+            <div className="text-xs text-slate-600">تأیید خودکار کارت‌به‌کارت</div>
           </div>
         </Link>
         <button
@@ -118,10 +123,9 @@ export function DashboardShell({ children, unmatchedCount = 0 }: DashboardShellP
       </div>
 
       {/* Navigation */}
-      <nav aria-label="منوی اصلی" className="flex-1 space-y-1.5 px-3 py-4">
+      <nav aria-label="منوی اصلی" className="flex-1 space-y-2 px-3 py-5">
         {navItems.map((item) => {
-          const isActive =
-            pathname === item.href;
+          const isActive = pathname === item.href;
           const Icon = item.icon;
           return (
             <Link
@@ -129,19 +133,12 @@ export function DashboardShell({ children, unmatchedCount = 0 }: DashboardShellP
               href={item.href}
               aria-current={isActive ? "page" : undefined}
               onClick={closeMenu}
-              className={`flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
-                isActive
-                  ? "bg-brand-50 font-semibold text-brand-800"
-                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-              }`}
+              className={`seller-nav-link feature-${item.theme}`}
             >
-              <span className="flex items-center gap-3">
-                <Icon
-                  className={`h-4 w-4 ${isActive ? "text-brand-700" : "text-slate-400"}`}
-                  aria-hidden="true"
-                />
-                <span>{item.label}</span>
+              <span className="seller-nav-icon">
+                <Icon className="size-5" aria-hidden="true" />
               </span>
+              <span className="flex-1">{item.label}</span>
               {item.badge !== null && (
                 <span className="tabular-fa rounded-full bg-orange-700 px-2 py-0.5 text-xs font-bold text-white">
                   {formatNumberFa(item.badge)}
@@ -155,31 +152,36 @@ export function DashboardShell({ children, unmatchedCount = 0 }: DashboardShellP
             </Link>
           );
         })}
-        <Link href="/" className="flex min-h-11 items-center gap-3 rounded-xl px-3.5 text-sm text-slate-600 hover:bg-slate-100">
-          <ExternalLink className="h-4 w-4" aria-hidden="true" />
-          صفحه معرفی محصول
-        </Link>
+        <div className="border-t border-slate-200 pt-2">
+          <Link href="/" onClick={closeMenu} className="flex min-h-11 items-center gap-3 rounded-xl px-4 text-sm text-slate-600 hover:bg-brand-50 hover:text-brand-900">
+            <ExternalLink className="size-4" aria-hidden="true" />
+            صفحه معرفی محصول
+          </Link>
+        </div>
       </nav>
 
       {/* Seller footer */}
-      <div className="border-t border-slate-100 p-4">
-        <div className="mb-3 rounded-xl bg-slate-50 px-3.5 py-2.5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-slate-500">حساب فروشنده</span>
+      <div className="p-3">
+        <div className="feature-card feature-unique seller-account mb-3">
+          <div className="flex items-center gap-2">
+            <span className="grid size-8 place-items-center rounded-xl border border-white/25 bg-white/10">
+              <Store className="size-4 text-emerald-100" aria-hidden="true" />
+            </span>
+            <span className="flex-1 text-xs font-bold">حساب فروشنده</span>
             {seller.is_demo && (
-              <span className="rounded-md bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">
-                حساب دمو
+              <span className="rounded-lg bg-emerald-100 px-2 py-1 text-[11px] font-bold text-brand-900">
+                دمو
               </span>
             )}
           </div>
-          <div className="tabular-fa mt-1 font-mono text-sm font-semibold text-slate-800" dir="ltr">
+          <bdi dir="ltr" className="inline-block text-right font-mono text-lg font-bold tracking-widest">
             {seller.mobile}
-          </div>
+          </bdi>
         </div>
         <button
           type="button"
           onClick={handleLogout}
-          className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700"
+          className="btn-secondary w-full text-rose-800 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-900"
         >
           <LogOut className="h-4 w-4" aria-hidden="true" />
           <span>خروج از حساب</span>
@@ -191,33 +193,33 @@ export function DashboardShell({ children, unmatchedCount = 0 }: DashboardShellP
   return (
     <div className="min-h-screen bg-slate-50 lg:flex">
       {/* Desktop sidebar */}
-      <aside className="hidden w-64 shrink-0 border-l border-slate-200/80 bg-white lg:block">
-        <div className="sticky top-0 h-screen">{SidebarContent}</div>
+      <aside className="hidden w-64 shrink-0 py-4 ps-3 lg:block">
+        <div className="sticky top-4 h-[calc(100dvh-2rem)] overflow-y-auto rounded-3xl border border-brand-700/10 bg-white shadow-card">{SidebarContent}</div>
       </aside>
 
       {/* Mobile header */}
-      <div className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 lg:hidden">
+      <div className="landing-bar sticky top-2 z-30 mx-3 flex items-center justify-between lg:hidden">
         <button
           type="button"
           onClick={() => mobileMenu.current?.showModal()}
           aria-label="باز کردن منو"
           aria-haspopup="dialog"
-          className="grid size-11 place-items-center rounded-lg text-slate-700 hover:bg-slate-100"
+          className="grid size-11 place-items-center rounded-xl border border-brand-100 bg-brand-50 text-brand-900 hover:bg-brand-100"
         >
           <Menu className="h-5 w-5" aria-hidden="true" />
         </button>
         <div className="flex items-center gap-2 font-bold text-slate-900">
-          <BrandLogo className="h-7 w-7 shrink-0" />
+          <BrandLogo size={32} />
           <span>واریزیار</span>
         </div>
-        <div className="w-9" />
+        <div className="w-11" />
       </div>
 
       {/* Mobile drawer */}
       <dialog
         ref={mobileMenu}
         aria-label="منوی داشبورد"
-        className="fixed inset-y-0 end-auto start-0 m-0 h-dvh max-h-none w-72 max-w-full overflow-y-auto bg-white p-0 text-slate-900 shadow-elevated backdrop:bg-slate-900/50 lg:hidden"
+        className="fixed inset-y-3 end-auto start-3 m-0 h-[calc(100dvh-1.5rem)] max-h-none w-72 max-w-[calc(100%-1.5rem)] overflow-y-auto rounded-3xl bg-white p-0 text-slate-900 shadow-elevated backdrop:bg-slate-900/50 backdrop:backdrop-blur-sm lg:hidden"
         onClick={(event) => {
           if (event.target === event.currentTarget) closeMenu();
         }}
