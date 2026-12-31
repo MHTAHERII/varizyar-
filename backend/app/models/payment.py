@@ -1,11 +1,11 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, Index, String, UniqueConstraint, text
+from sqlalchemy import BigInteger, ForeignKey, Index, String, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.security import utc_now
-from app.db.base import Base
+from app.db.base import Base, UTCDateTime
 from app.models.enums import PaymentStatus
 
 
@@ -41,12 +41,10 @@ class Payment(Base):
         String(16), nullable=False, default=PaymentStatus.PENDING.value, index=True
     )
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, default=utc_now, index=True
+        UTCDateTime(), nullable=False, default=utc_now, index=True
     )
-    expires_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, index=True
-    )
-    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    expires_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, index=True)
+    confirmed_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
     deposit_id: Mapped[str | None] = mapped_column(
         String(36),
         ForeignKey("deposits.id", ondelete="SET NULL", name="fk_payments_deposit_id"),
@@ -76,6 +74,4 @@ class AmountReservation(Base):
         unique=True,
         nullable=False,
     )
-    release_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, index=True
-    )
+    release_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, index=True)

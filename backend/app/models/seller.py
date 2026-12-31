@@ -1,11 +1,11 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.security import utc_now
-from app.db.base import Base
+from app.db.base import Base, UTCDateTime
 
 
 def _new_uuid() -> str:
@@ -19,9 +19,7 @@ class Seller(Base):
     mobile: Mapped[str] = mapped_column(String(16), unique=True, nullable=False, index=True)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     is_demo: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, default=utc_now
-    )
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=utc_now)
 
     cards: Mapped[list["Card"]] = relationship(
         back_populates="seller", cascade="all, delete-orphan"
@@ -46,9 +44,7 @@ class Card(Base):
     bank: Mapped[str] = mapped_column(String(64), nullable=False)
     last4: Mapped[str] = mapped_column(String(4), nullable=False, index=True)
     account_last4: Mapped[str | None] = mapped_column(String(4), nullable=True, index=True)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, default=utc_now
-    )
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=utc_now)
 
     seller: Mapped["Seller"] = relationship(back_populates="cards")
     stores: Mapped[list["Store"]] = relationship(back_populates="card")
@@ -70,9 +66,7 @@ class Store(Base):
     webhook_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     webhook_secret_encrypted: Mapped[str] = mapped_column(Text, nullable=False)
     expiry_minutes: Mapped[int] = mapped_column(Integer, nullable=False, default=30)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, default=utc_now
-    )
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=utc_now)
 
     seller: Mapped["Seller"] = relationship(back_populates="stores")
     card: Mapped["Card"] = relationship(back_populates="stores")
@@ -88,9 +82,7 @@ class DeviceToken(Base):
     name: Mapped[str] = mapped_column(String(100), nullable=False, default="گوشی فروشنده")
     token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
     token_prefix: Mapped[str] = mapped_column(String(24), nullable=False)
-    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, default=utc_now
-    )
+    revoked_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=utc_now)
 
     seller: Mapped["Seller"] = relationship(back_populates="device_tokens")

@@ -15,6 +15,13 @@ def utc_now() -> datetime:
     return datetime.now(UTC)
 
 
+def ensure_utc(dt: datetime) -> datetime:
+    """Normalize naive (e.g. SQLite) or aware datetimes to timezone-aware UTC."""
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=UTC)
+    return dt.astimezone(UTC)
+
+
 def hash_password(password: str) -> str:
     """Hash a password with bcrypt."""
     encoded = password.encode("utf-8")
