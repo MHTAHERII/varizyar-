@@ -225,12 +225,10 @@
 }
 
 .landing-security::before {
+  inset: 0;
+  transform: none;
   filter: brightness(2);
   opacity: 0.45;
-}
-
-.landing-icon {
-  @apply inline-grid size-10 place-items-center rounded-xl border border-brand-200 bg-white text-brand-700;
 }
 
 .demo-enter {
@@ -272,10 +270,15 @@
   }
 }
 
-.feature-card {
+.feature-card,
+.integration-card,
+.faq-heading {
   --ink: #047857;
   --light: #b0f4dc;
   --tint: #e6fff6;
+}
+
+.feature-card {
   @apply grid min-w-0 content-start gap-4 overflow-hidden rounded-3xl border p-5 text-slate-900;
   background: linear-gradient(var(--tint), white 74%);
   border-color: color-mix(in srgb, var(--ink) 16%, white);
@@ -371,6 +374,10 @@
   transform: rotate(9deg);
 }
 
+.comparison-card.feature-banks .feature-emblem span {
+  @apply border-white bg-brand-700 text-white;
+}
+
 .feature-banks .feature-emblem span {
   @apply border-amber-100 bg-amber-300 text-amber-950;
 }
@@ -389,4 +396,52 @@
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .feature-emblem { transition: transform 240ms ease-out; }
   .feature-card:hover .feature-emblem { transform: translateY(-4px) rotate(0); }
+}
+
+.comparison-card {
+  @apply items-center sm:p-6 xl:grid-cols-[1fr_auto];
+}
+
+.comparison-card .feature-art {
+  @apply xl:col-start-2 xl:row-span-2 xl:row-start-1;
+}
+
+.step-card .feature-emblem span {
+  @apply text-base font-extrabold;
+}
+
+.security-card {
+  @apply border-white/20;
+  background: linear-gradient(160deg, #ffffff15, #ffffff05), #0c362f;
+}
+
+.security-card .feature-art {
+  color: var(--light);
+  background: radial-gradient(ellipse, #ffffff35, transparent 70%);
+}
+
+.security-card p { @apply text-slate-200; }
+
+.integration-card .feature-art {
+  @apply mb-4 me-auto ms-0;
+}
+
+.faq-heading {
+  @apply flex items-center justify-between gap-2 pb-4 lg:block;
+}
+
+.faq-heading .feature-art {
+  @apply m-0 hidden sm:grid;
+}
+
+.faq-heading > div:first-child {
+  @apply mb-0 lg:mb-6;
+}
+
+.closing-card {
+  @apply items-center p-6 sm:grid-cols-[1fr_auto] sm:p-9;
+}
+
+.closing-card .feature-art {
+  @apply row-start-1 sm:col-start-2 sm:row-span-2;
 }

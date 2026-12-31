@@ -1,12 +1,13 @@
 import {
   ArrowDown, ArrowLeft, ArrowUpLeft, Banknote, Check, CircleAlert, Clock3, Code2,
   FlaskConical, GitFork, Hash, Inbox, Landmark, LockKeyhole, MessageSquare, ReceiptText,
-  Fingerprint, Coins, Search, RefreshCw, Play, Sparkle, ShieldCheck, ShoppingBag, Webhook,
+  Fingerprint, Coins, Search, RefreshCw, Play, KeyRound, Server, EyeOff, MessagesSquare, ShieldCheck, ShoppingBag, Webhook,
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { CardArt } from "@/components/landing/CardArt";
 import { Faq } from "@/components/landing/Faq";
 import { HeroDemo } from "@/components/landing/HeroDemo";
 import { Integrations } from "@/components/landing/Integrations";
@@ -63,10 +64,10 @@ const features = [
 ];
 
 const security = [
-  { icon: Banknote, title: "واریز مستقیم به فروشنده", text: "وجه مستقیم به کارت فروشنده می‌رسد. واریزیار فقط واریز را با سفارش تطبیق می‌دهد و وجهی دریافت، نگهداری یا جابه‌جا نمی‌کند." },
-  { icon: LockKeyhole, title: "رمزنگاری، هش و ماسک", text: <>شماره کارت و راز وبهوک با <Ltr>Fernet</Ltr> رمزنگاری می‌شوند. کلید API و توکن دستگاه به‌صورت هش ذخیره می‌شوند و شماره کارت در لاگ‌ها ماسک می‌شود.</> },
-  { icon: MessageSquare, title: "حریم پیامک بانکی", text: "متن پیامک برای تطبیق و رفع اختلاف نگهداری می‌شود و در اختیار شخص ثالث قرار نمی‌گیرد. فروشنده هر زمان می‌تواند توکن دستگاه را باطل کند." },
-  { icon: ShieldCheck, title: "کلید فروشگاه روی سرور", text: <>کلید API فروشگاه به مرورگر خریدار فرستاده نمی‌شود. پلاگین صحت امضای وبهوک را با مقایسه زمان‌ثابت <code dir="ltr" className="landing-ltr">hash_equals</code> بررسی می‌کند.</> },
+  { icon: Banknote, badge: Check, theme: "retry", title: "واریز مستقیم به فروشنده", text: "وجه مستقیم به کارت فروشنده می‌رسد. واریزیار فقط واریز را با سفارش تطبیق می‌دهد و وجهی دریافت، نگهداری یا جابه‌جا نمی‌کند." },
+  { icon: LockKeyhole, badge: KeyRound, theme: "review", title: "رمزنگاری، هش و ماسک", text: <>شماره کارت و راز وبهوک با <Ltr>Fernet</Ltr> رمزنگاری می‌شوند. کلید API و توکن دستگاه به‌صورت هش ذخیره می‌شوند و شماره کارت در لاگ‌ها ماسک می‌شود.</> },
+  { icon: MessageSquare, badge: EyeOff, theme: "sms", title: "حریم پیامک بانکی", text: "متن پیامک برای تطبیق و رفع اختلاف نگهداری می‌شود و در اختیار شخص ثالث قرار نمی‌گیرد. فروشنده هر زمان می‌تواند توکن دستگاه را باطل کند." },
+  { icon: ShieldCheck, badge: Server, theme: "demo", title: "کلید فروشگاه روی سرور", text: <>کلید API فروشگاه به مرورگر خریدار فرستاده نمی‌شود. پلاگین صحت امضای وبهوک را با مقایسه زمان‌ثابت <code dir="ltr" className="landing-ltr">hash_equals</code> بررسی می‌کند.</> },
 ];
 
 export default function LandingPage() {
@@ -105,14 +106,13 @@ export default function LandingPage() {
           <SectionTitle title="از بررسی رسید تا تطبیق بانکی" />
           <div className="grid gap-4 md:grid-cols-2">
             {comparisons.map(({ icon: Icon, title, items }, index) => (
-              <article key={title} className={`rounded-2xl border p-5 sm:p-7 ${index ? "border-brand-200 bg-brand-50" : "border-slate-200 bg-slate-50"}`}>
-                <h3 className="flex items-center gap-3 text-lg font-extrabold">
-                  <Icon className={`size-6 ${index ? "text-brand-700" : "text-slate-600"}`} aria-hidden="true" /> {title}
-                </h3>
-                <ul className="mt-4 space-y-3">
+              <article key={title} className={`feature-card comparison-card ${index ? "feature-banks" : "feature-review"}`}>
+                <CardArt icon={Icon} badge={index ? Check : CircleAlert} />
+                <h3 className="text-xl font-extrabold">{title}</h3>
+                <ul className="space-y-2">
                   {items.map((item) => {
                     const ItemIcon = index ? Check : CircleAlert;
-                    return <li key={item} className="flex items-start gap-2.5 text-sm leading-7 text-slate-700"><ItemIcon className={`mt-1 size-4 shrink-0 ${index ? "text-brand-700" : "text-slate-600"}`} aria-hidden="true" />{item}</li>;
+                    return <li key={item} className="flex items-start gap-2.5 text-sm leading-7 text-slate-700"><ItemIcon className={`mt-1 size-4 shrink-0 ${index ? "text-brand-700" : "text-amber-800"}`} aria-hidden="true" />{item}</li>;
                   })}
                 </ul>
               </article>
@@ -125,13 +125,12 @@ export default function LandingPage() {
             <SectionTitle title="تأیید پرداخت در چهار گام" />
             <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {steps.map(({ icon: Icon, title, text }, index) => (
-                <li key={title} className="rounded-2xl border border-slate-200 bg-white p-5">
-                  <div className="mb-4 flex items-center justify-between">
-                    <span className="landing-icon"><Icon className="size-5" aria-hidden="true" /></span>
-                    <span className="text-xs font-bold text-brand-800">گام {["۱", "۲", "۳", "۴"][index]}</span>
+                <li key={title} className={`feature-card step-card feature-${["demo", "review", "sms", "retry"][index]}`}>
+                  <CardArt icon={Icon} badge={["۱", "۲", "۳", "۴"][index]} />
+                  <div>
+                    <h3 className="text-base font-extrabold">{title}</h3>
+                    <p className="mt-2 text-sm leading-7">{text}</p>
                   </div>
-                  <h3 className="text-base font-extrabold">{title}</h3>
-                  <p className="mt-2 text-sm leading-7 text-slate-600">{text}</p>
                 </li>
               ))}
             </ol>
@@ -143,14 +142,7 @@ export default function LandingPage() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {features.map(({ icon: Icon, badge: Badge, theme, title, text, wide, banks: showBanks }) => (
               <article key={theme} className={`feature-card feature-${theme} ${wide ? "feature-wide sm:col-span-2" : ""}`}>
-                <div className="feature-art" aria-hidden="true">
-                  <div className="feature-emblem">
-                    <Icon size={38} strokeWidth={1.7} />
-                    <span><Badge size={19} strokeWidth={2.5} /></span>
-                  </div>
-                  <Sparkle className="absolute left-3 top-4 size-4 fill-current" />
-                  <Sparkle className="absolute bottom-5 right-2 size-3 fill-current" />
-                </div>
+                <CardArt icon={Icon} badge={Badge} />
                 <div className="min-w-0">
                   <h3 className="text-base font-extrabold leading-7">{title}</h3>
                   <p className="mt-2 text-sm leading-7">{text}</p>
@@ -181,11 +173,13 @@ export default function LandingPage() {
               <h2 className="text-2xl font-extrabold text-white sm:text-4xl">امنیت و شفافیت حقوقی</h2>
             </div>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {security.map(({ icon: Icon, title, text }) => (
-                <article key={title} className="rounded-2xl border border-white/15 bg-white/5 p-5">
-                  <Icon className="size-5 text-emerald-200" aria-hidden="true" />
-                  <h3 className="mt-4 font-extrabold text-white">{title}</h3>
-                  <p className="mt-2 text-sm leading-7 text-slate-200">{text}</p>
+              {security.map(({ icon, badge, theme, title, text }) => (
+                <article key={title} className={`feature-card security-card feature-${theme}`}>
+                  <CardArt icon={icon} badge={badge} />
+                  <div>
+                    <h3 className="font-extrabold text-white">{title}</h3>
+                    <p className="mt-2 text-sm leading-7">{text}</p>
+                  </div>
                 </article>
               ))}
             </div>
@@ -193,16 +187,20 @@ export default function LandingPage() {
         </section>
 
         <section id="faq" className="landing-wrap landing-section grid items-start gap-2 lg:grid-cols-[1fr_2fr] lg:gap-8">
-          <SectionTitle title="سوالات متداول" />
+          <div className="faq-heading">
+            <SectionTitle title="سوالات متداول" />
+            <CardArt icon={MessagesSquare} badge={Search} />
+          </div>
           <Faq />
         </section>
 
         <section className="landing-wrap pb-12 sm:pb-20">
-          <div className="flex flex-wrap items-center justify-between gap-5 rounded-3xl border border-brand-200 bg-brand-50 p-5 sm:p-9">
+          <div className="feature-card feature-banks closing-card">
             <div>
-              <h2 className="text-xl font-extrabold sm:text-3xl">یک پرداخت آزمایشی را از ابتدا تا تأیید دنبال کنید</h2>
+              <h2 className="text-xl font-extrabold sm:text-2xl">یک پرداخت آزمایشی را از ابتدا تا تأیید دنبال کنید</h2>
               <p className="mt-2 text-sm leading-7 text-slate-700">داشبورد دمو، شبیه‌ساز بانکی و صف بررسی دستی را امتحان کنید.</p>
             </div>
+            <CardArt icon={ShoppingBag} badge={Play} />
             <div className="flex flex-wrap gap-2.5">
               <Link href="/login" className="btn-primary">ورود به دموی زنده <ArrowUpLeft className="size-4" aria-hidden="true" /></Link>
               <a href={apiDocs} className="btn-secondary"><Code2 className="size-4" aria-hidden="true" /> مشاهده داکیومنت API</a>

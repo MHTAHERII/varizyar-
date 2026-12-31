@@ -15,9 +15,9 @@ const questions = [
 export function Faq() {
   const [open, setOpen] = useState<number | null>(null);
   return (
-    <div className="divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white">
+    <div className="grid gap-3">
       {questions.map(([question, answer], index) => (
-        <div key={question} className="px-3 sm:px-5">
+        <div key={question} className={`rounded-2xl border px-3 shadow-card sm:px-5 ${open === index ? "border-brand-200 bg-brand-50" : "border-slate-200 bg-white"}`}>
           <h3>
             <button
               type="button"
@@ -28,7 +28,7 @@ export function Faq() {
               className="flex min-h-14 w-full items-center justify-between gap-3 rounded-lg py-3 text-start text-sm font-bold leading-7 hover:text-brand-800"
             >
               {question}
-              <Plus className={`size-5 shrink-0 text-brand-700 transition-transform ${open === index ? "rotate-45" : ""}`} aria-hidden="true" />
+              <Plus className={`size-8 shrink-0 rounded-xl border border-brand-200 bg-brand-50 p-1.5 text-brand-800 shadow-sm transition-transform ${open === index ? "rotate-45" : ""}`} aria-hidden="true" />
             </button>
           </h3>
           <div id={`faq-answer-${index}`} role="region" aria-labelledby={`faq-button-${index}`} hidden={open !== index} className="pb-4 text-sm leading-8 text-slate-600">{answer}</div>

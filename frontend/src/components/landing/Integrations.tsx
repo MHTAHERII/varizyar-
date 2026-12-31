@@ -3,6 +3,7 @@
 import { Check, Clock3, Code2, CreditCard, ShoppingBag } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { CardArt } from "./CardArt";
 import { CopyButton } from "@/components/CopyButton";
 import { formatNumberFa } from "@/lib/format";
 
@@ -62,7 +63,7 @@ function CheckoutPreview() {
     .map((part) => formatNumberFa(part).padStart(2, "۰")).join(":");
 
   return (
-    <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-card sm:p-5">
+    <div className="min-w-0 rounded-2xl border border-brand-100 bg-white p-4 shadow-elevated sm:p-5">
       <div className="flex items-center gap-2 border-b border-slate-100 pb-3 text-sm font-bold">
         <CreditCard className="size-5 shrink-0 text-brand-700" aria-hidden="true" />
         کارت‌به‌کارت خودکار (واریزیار)
@@ -94,7 +95,7 @@ export function Integrations() {
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
 
   return (
-    <div className="rounded-3xl border border-slate-200 bg-slate-50 p-3 sm:p-6">
+    <div className="integration-card feature-banks rounded-3xl border border-brand-200 p-3 shadow-card sm:p-6">
       <div role="tablist" aria-label="روش اتصال فروشگاه" className="inline-grid w-full grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-white p-1 sm:w-auto">
         {integrationTabs.map(({ Icon, label }, index) => (
             <button
@@ -124,6 +125,7 @@ export function Integrations() {
       <div id="integration-panel-0" role="tabpanel" aria-labelledby="integration-tab-0" hidden={tab !== 0}>
         <div className="mt-5 grid items-center gap-6 md:grid-cols-2 lg:gap-12">
           <div className="px-1 sm:p-2">
+            <CardArt icon={ShoppingBag} badge={Check} />
             <h3 className="text-xl font-extrabold sm:text-2xl">پلاگین رسمی ووکامرس</h3>
             <ul className="mt-4 space-y-3 text-sm leading-7 text-slate-700">
               <li className="flex items-start gap-2"><Check className="mt-1 size-4 shrink-0 text-brand-700" aria-hidden="true" /><span>سازگار با <bdi dir="ltr" className="landing-ltr">HPOS</bdi> و <bdi dir="ltr" className="landing-ltr">Checkout Blocks</bdi></span></li>
@@ -140,9 +142,12 @@ export function Integrations() {
         <p className="mb-4 mt-2 text-sm leading-7 text-slate-600">درخواست ساخت پرداخت را از سرور فروشگاه بفرستید و نتیجه را با وبهوک امضاشده دریافت کنید. مقادیر نمونه‌اند.</p>
         <div className="grid gap-3 md:grid-cols-2">
           {[[ "POST /api/v1/payments", createPayment, "کپی نمونه درخواست" ], [ "payment.confirmed", webhook, "کپی نمونه وبهوک" ]].map(([title, code, label]) => (
-            <div key={title} className="min-w-0 rounded-xl bg-slate-900 p-3 text-white sm:p-4">
+            <div key={title} className="min-w-0 rounded-2xl bg-slate-900 p-3 text-white shadow-elevated sm:p-4">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 pb-2">
-                <code dir="ltr" className="landing-ltr text-xs text-emerald-200">{title}</code>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Code2 aria-hidden="true" className="size-8 rounded-lg bg-emerald-200 p-1.5 text-brand-900" />
+                  <code dir="ltr" className="landing-ltr text-xs text-emerald-200">{title}</code>
+                </div>
                 <CopyButton label={label} value={code} compact />
               </div>
               <pre dir="ltr" className="whitespace-pre-wrap break-words text-left"><code dir="ltr" className="landing-ltr font-mono text-xs leading-6 text-slate-100">{code}</code></pre>
