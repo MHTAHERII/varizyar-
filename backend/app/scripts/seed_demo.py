@@ -21,7 +21,7 @@ DEMO_PASSWORD = "Demo1234!"
 DEMO_CARD_NUMBER = "6037991122334455"
 DEMO_ACCOUNT_LAST4 = "7890"
 DEMO_STORE_NAME = "فروشگاه دمو واریزیار"
-DEMO_WEBHOOK_URL = "http://wordpress/wc-api/varizyar"
+DEMO_WEBHOOK_URL = "http://wordpress/?wc-api=varizyar"
 
 
 def seed_demo_data() -> dict[str, str]:
