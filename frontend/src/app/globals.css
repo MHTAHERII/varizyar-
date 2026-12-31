@@ -99,19 +99,92 @@
   unicode-bidi: isolate;
 }
 
+.landing-hero,
+.landing-security {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+}
+
 .landing-hero {
-  @apply border-b border-brand-100 bg-[#f2faf6];
-  background-image: radial-gradient(circle, rgb(4 120 87 / 14%) 0.8px, transparent 0.9px);
-  background-size: 24px 24px;
+  @apply border-b border-brand-100;
+  background:
+    radial-gradient(ellipse at 86% 32%, #ffffffed, transparent 53%),
+    radial-gradient(ellipse at 10% 85%, #77e9c2, transparent 48%),
+    radial-gradient(ellipse at 11% 3%, #a4eff1, transparent 47%),
+    linear-gradient(125deg, #edfff4 25%, #f5fff9 64%, #cbf8dc);
+}
+
+/* Fine curved lines echo the engraving on a banknote. */
+.landing-hero::before,
+.landing-security::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -20%;
+  background: repeating-radial-gradient(
+    ellipse 56% 90% at 20% 5%,
+    transparent 0 11px,
+    rgb(4 120 87 / 26%) 12px,
+    transparent 13px
+  );
+  mask-image: linear-gradient(115deg, black 12%, transparent 58%, transparent 68%, black 95%);
+  transform: rotate(-12deg);
+}
+
+.landing-hero::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    radial-gradient(circle at 8% 12%, white 0 2px, transparent 3px),
+    radial-gradient(circle at 46% 7%, white 0 3px, transparent 4px),
+    radial-gradient(circle at 22% 93%, white 0 3px, transparent 4px),
+    radial-gradient(circle at 54% 87%, #15a982 0 2px, transparent 3px),
+    radial-gradient(circle at 95% 82%, #fff9 0 3px, transparent 4px);
 }
 
 .landing-demo {
-  @apply min-w-0 rounded-[24px] border border-[#174536] bg-[#102e25] text-white;
-  box-shadow: 0 18px 44px rgb(15 62 45 / 16%);
+  @apply relative min-w-0 rounded-[24px] border border-[#174536] bg-[#102e25] text-white;
+  box-shadow: 0 0 0 7px #ffffff65, 0 22px 54px rgb(4 78 59 / 24%);
+}
+
+.landing-demo::before,
+.landing-demo::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  border-radius: 50%;
+  border: 1px solid #ffffffad;
+  background:
+    radial-gradient(circle at 30% 23%, white, transparent 18%),
+    radial-gradient(circle at 67% 84%, #cdff98, transparent 34%),
+    radial-gradient(circle at 36% 35%, #c1fff2, #36d4ba 53%, #039277 77%, #aeffed);
+  box-shadow: inset -3px -4px 8px #ffffff75, 0 8px 14px #00674b26;
+}
+
+.landing-demo::before {
+  width: clamp(30px, 4vw, 58px);
+  aspect-ratio: 1;
+  top: -7%;
+  right: -3%;
+}
+
+.landing-demo::after {
+  width: clamp(21px, 2.6vw, 42px);
+  aspect-ratio: 1;
+  bottom: -3%;
+  left: -3%;
 }
 
 .landing-security {
-  @apply bg-[#102e25];
+  background: radial-gradient(ellipse at 0 100%, #075e49, transparent 55%), #102e25;
+}
+
+.landing-security::before {
+  filter: brightness(2);
+  opacity: 0.45;
 }
 
 .landing-icon {
